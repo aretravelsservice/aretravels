@@ -693,9 +693,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // Enquiry Form Submit
   const form = document.getElementById('enquiry-form');
   const statusEl = document.getElementById('enq-status');
+  const phoneInput = document.getElementById('enq-phone');
   const docInput = document.getElementById('enq-document');
   const docClearBtn = document.getElementById('enq-doc-clear');
   const docInfoEl = document.getElementById('enq-doc-info');
+
+  phoneInput?.addEventListener('input', () => {
+    phoneInput.value = phoneInput.value.replace(/\D/g, '').slice(0, 10);
+  });
 
   docInput?.addEventListener('change', () => {
     const file = docInput.files?.[0];
@@ -740,10 +745,23 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const name = document.getElementById('enq-name').value.trim();
-    const phone = document.getElementById('enq-phone').value.trim();
+    const phone = document.getElementById('enq-phone').value.replace(/\D/g, '').slice(0, 10);
     const service = document.getElementById('enq-service').value;
     const message = document.getElementById('enq-message').value.trim();
     const file = docInput?.files?.[0];
+
+    if (!/^\d{10}$/.test(phone)) {
+      statusEl.className = 'text-sm rounded-xl px-4 py-3 bg-rose-50 border border-rose-200 text-rose-800 font-medium';
+      statusEl.textContent = 'Please enter a valid 10-digit mobile number.';
+      statusEl.classList.remove('hidden');
+      if (submitBtn) {
+        submitBtn.dataset.busy = 'false';
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+        submitBtn.innerHTML = prevHtml;
+      }
+      return;
+    }
 
     try {
       let res;

@@ -136,8 +136,9 @@ export async function onRequest(context) {
         message = body.message || '';
       }
 
-      if (!name.trim() || !phone.trim()) {
-        return json({ error: 'Name and phone are required' }, 400);
+      const cleanPhone = String(phone || '').replace(/\D/g, '');
+      if (!name.trim() || !/^\d{10}$/.test(cleanPhone)) {
+        return json({ error: 'Name and valid 10-digit mobile number are required' }, 400);
       }
 
       let docMeta = null;
