@@ -84,6 +84,10 @@ export async function onRequest(context) {
       const db = await readDb(env);
       return json({
         settings: sanitizeSettings(db.settings),
+        announcements: {
+          tickerText: db.announcements?.tickerText || '',
+          cards: (db.announcements?.cards || []).filter((c) => c.active !== false)
+        },
         slides: sortByOrder((db.slides || []).filter((s) => s.active !== false)),
         services: sortByOrder((db.services || []).filter((s) => s.active !== false)),
         checklists: db.checklists || []
@@ -133,7 +137,8 @@ export async function onRequest(context) {
           slides: db.slides,
           services: db.services,
           checklists: db.checklists,
-          enquiries: db.enquiries
+          enquiries: db.enquiries,
+          announcements: db.announcements || { tickerText: '', cards: [] }
         });
       }
 
@@ -311,6 +316,67 @@ export async function onRequest(context) {
         }
         if (method === 'DELETE') {
           db.services = db.services.filter((s) => s.id !== id);
+          await writeDb(env, db);
+          return json({ ok: true });
+        }
+      }
+
+      // --- ANNOUNCEMENTS CRUD ---
+      if (method === 'PUT' && apiPath === '/admin/announcements/ticker') {
+        const body = await request.json().catch(() => ({}));
+        const tickerText = String(body.tickerText || '').trim();
+        if (!tickerText) return json({ error: 'Ticker text is required' }, 400);
+        db.announcements = {
+          tickerText,
+          cards: db.announcements?.cards || []
+        };
+        await writeDb(env, db);
+        return json({ ok: true, announcements: db.announcements });
+      }
+
+      if (method === 'POST' && apiPath === '/admin/announcements/cards') {
+        const { title, badge, message, active = true } = await request.json().catch(() => ({}));
+        if (!title || !message) {
+          return json({ error: 'Title and message are required' }, 400);
+        }
+        const card = {
+          id: `ann-${Date.now()}`,
+          title: String(title).trim(),
+          badge: String(badge || 'UPDATE').trim(),
+          message: String(message).trim(),
+          active: Boolean(active),
+          createdAt: new Date().toISOString()
+        };
+        const prevCards = db.announcements?.cards || [];
+        db.announcements = {
+          tickerText: db.announcements?.tickerText || '',
+          cards: [card, ...prevCards]
+        };
+        await writeDb(env, db);
+        return json({ ok: true, card }, 201);
+      }
+
+      const annCardMatch = apiPath.match(/^\/admin\/announcements\/cards\/([^/]+)$/);
+      if (annCardMatch) {
+        const id = decodeURIComponent(annCardMatch[1]);
+        const cards = db.announcements?.cards || [];
+        if (method === 'PUT') {
+          const idx = cards.findIndex((c) => c.id === id);
+          if (idx === -1) return json({ error: 'Announcement card not found' }, 404);
+          const body = await request.json().catch(() => ({}));
+          cards[idx] = { ...cards[idx], ...body, id };
+          db.announcements = {
+            tickerText: db.announcements?.tickerText || '',
+            cards
+          };
+          await writeDb(env, db);
+          return json({ ok: true, card: cards[idx] });
+        }
+        if (method === 'DELETE') {
+          db.announcements = {
+            tickerText: db.announcements?.tickerText || '',
+            cards: cards.filter((c) => c.id !== id)
+          };
           await writeDb(env, db);
           return json({ ok: true });
         }

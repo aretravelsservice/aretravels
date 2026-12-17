@@ -180,11 +180,12 @@ export async function readDb(env) {
   const collection = env.FIRESTORE_COLLECTION || 'are_travels';
   const token = await getAccessToken(sa);
 
-  let [slidesDoc, servicesDoc, checklistsDoc, enquiriesDoc] = await Promise.all([
+  let [slidesDoc, servicesDoc, checklistsDoc, enquiriesDoc, announcementsDoc] = await Promise.all([
     getDoc(sa, token, collection, 'slides'),
     getDoc(sa, token, collection, 'services'),
     getDoc(sa, token, collection, 'checklists'),
-    getDoc(sa, token, collection, 'enquiries')
+    getDoc(sa, token, collection, 'enquiries'),
+    getDoc(sa, token, collection, 'announcements')
   ]);
 
   // Auto-seed Firestore on first access if empty
@@ -195,6 +196,7 @@ export async function readDb(env) {
 
   return {
     settings: DEFAULT_DB.settings,
+    announcements: announcementsDoc || DEFAULT_DB.announcements,
     slides: slidesDoc?.items || DEFAULT_DB.slides,
     services: servicesDoc?.items || DEFAULT_DB.services,
     checklists: checklistsDoc?.items || DEFAULT_DB.checklists,
@@ -212,6 +214,7 @@ export async function writeDb(env, data) {
   const token = await getAccessToken(sa);
 
   await Promise.all([
+    setDoc(sa, token, collection, 'announcements', data.announcements || DEFAULT_DB.announcements),
     setDoc(sa, token, collection, 'slides', { items: data.slides || [] }),
     setDoc(sa, token, collection, 'services', { items: data.services || [] }),
     setDoc(sa, token, collection, 'checklists', { items: data.checklists || [] }),

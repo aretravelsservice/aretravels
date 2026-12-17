@@ -13,6 +13,19 @@ export const DEFAULT_DB = {
     adminUsername: 'admin',
     adminPassword: 'aretravels@2026'
   },
+  announcements: {
+    tickerText: 'ALL COUNTRIES APOSTILLE / ATTESTED • MEA • EMBASSY • STATE • IRCTC AUTHORISED AGENT',
+    cards: [
+      {
+        id: 'ann-1',
+        title: 'Umrah & Flight Bookings Open',
+        badge: 'NEW UPDATE',
+        message: 'Special rates available on Umrah Packages, Domestic/International Flights & IRCTC Tatkal Tickets. Call or WhatsApp now!',
+        active: true,
+        createdAt: '2026-12-17T00:00:00.000Z'
+      }
+    ]
+  },
   slides: [
     {
       id: 'slide-1',

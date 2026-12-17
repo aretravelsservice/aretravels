@@ -116,6 +116,7 @@ async function loadAdminData() {
     renderSlides();
     renderServices();
     renderChecklists();
+    renderAnnouncements();
     switchTab(currentTab);
     if (window.lucide) window.lucide.createIcons();
   } catch (err) {
@@ -145,6 +146,7 @@ function renderCounts() {
   document.getElementById('count-slides').textContent = (adminData.slides || []).length;
   document.getElementById('count-services').textContent = (adminData.services || []).length;
   document.getElementById('count-checklists').textContent = (adminData.checklists || []).length;
+  document.getElementById('count-announcements').textContent = (adminData.announcements?.cards || []).length;
 }
 
 function renderEnquiries() {
@@ -520,6 +522,81 @@ function renderChecklists() {
   });
 }
 
+function renderAnnouncements() {
+  const ann = adminData.announcements || {};
+  const tickerInput = document.getElementById('ann-ticker-input');
+  if (tickerInput) {
+    tickerInput.value = ann.tickerText || '';
+  }
+
+  const list = document.getElementById('admin-announcements-list');
+  const cards = ann.cards || [];
+  if (!list) return;
+  if (!cards.length) {
+    list.innerHTML = `<div class="col-span-full light-card rounded-2xl p-8 text-center text-slate-500 text-sm">Abhi koi announcement card nahi hai. Upar form se add karein.</div>`;
+    return;
+  }
+
+  list.innerHTML = cards
+    .map(
+      (c) => `
+      <div class="light-card rounded-2xl p-4 flex flex-col justify-between gap-3">
+        <div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-50 text-red-700 border border-red-200 uppercase">${escapeHtml(c.badge || 'UPDATE')}</span>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              c.active !== false ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-600'
+            }">${c.active !== false ? 'Active' : 'Hidden'}</span>
+          </div>
+          <div class="font-bold text-slate-900 text-base mt-2">${escapeHtml(c.title)}</div>
+          <div class="text-xs text-slate-600 mt-1">${escapeHtml(c.message)}</div>
+        </div>
+        <div class="flex items-center gap-2 pt-2 border-t border-slate-100 text-xs">
+          <button class="toggle-ann-btn flex-1 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold" data-id="${escapeHtml(c.id)}" data-active="${c.active !== false}">
+            ${c.active !== false ? 'Hide' : 'Show'}
+          </button>
+          <button class="del-ann-btn px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold" data-id="${escapeHtml(c.id)}">
+            Delete
+          </button>
+        </div>
+      </div>`
+    )
+    .join('');
+
+  list.querySelectorAll('.toggle-ann-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextActive = btn.dataset.active !== 'true';
+      withButtonLoading(btn, nextActive ? 'Showing...' : 'Hiding...', async () => {
+        try {
+          await api(`/api/admin/announcements/cards/${btn.dataset.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ active: nextActive })
+          });
+          showToast('Announcement updated');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  });
+
+  list.querySelectorAll('.del-ann-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (!confirm('Delete this announcement card?')) return;
+      withButtonLoading(btn, 'Deleting...', async () => {
+        try {
+          await api(`/api/admin/announcements/cards/${btn.dataset.id}`, { method: 'DELETE' });
+          showToast('Announcement deleted');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  });
+}
+
 function getFunnySecurityPopupContent(errOrMsg = '') {
   const code = typeof errOrMsg === 'object' && errOrMsg !== null ? String(errOrMsg.code || '') : '';
   const rawMsg = typeof errOrMsg === 'object' && errOrMsg !== null ? String(errOrMsg.message || '') : String(errOrMsg || '');
@@ -612,6 +689,9 @@ function getFunnySecurityPopupContent(errOrMsg = '') {
 }
 
 function showLoginError(errOrMsg) {
+  if (document.getElementById('dashboard-view')?.classList.contains('hidden')) {
+    showView(false);
+  }
   const info = getFunnySecurityPopupContent(errOrMsg);
   const popup = document.getElementById('security-popup');
   if (popup) {
@@ -680,6 +760,7 @@ document.addEventListener('DOMContentLoaded', () => {
           adminToken = await user.getIdToken(true);
           await loadAdminData();
         } catch (err) {
+          showView(false);
           showLoginError(err);
         }
       });
@@ -868,6 +949,49 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         e.target.reset();
         showToast('Checklist added!');
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  });
+
+  // Save Top Ticker Announcement
+  document.getElementById('ticker-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const tickerText = document.getElementById('ann-ticker-input')?.value.trim() || '';
+    withButtonLoading(submitBtn, 'Saving...', async () => {
+      try {
+        await api('/api/admin/announcements/ticker', {
+          method: 'PUT',
+          body: JSON.stringify({ tickerText })
+        });
+        showToast('Top announcement bar updated!');
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  });
+
+  // Add Announcement Card
+  document.getElementById('announcement-card-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    withButtonLoading(submitBtn, 'Publishing...', async () => {
+      try {
+        await api('/api/admin/announcements/cards', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('ann-card-title').value.trim(),
+            badge: document.getElementById('ann-card-badge').value.trim() || 'UPDATE',
+            message: document.getElementById('ann-card-msg').value.trim(),
+            active: true
+          })
+        });
+        e.target.reset();
+        showToast('Announcement card published!');
         await loadAdminData();
       } catch (err) {
         showToast(err.message, true);

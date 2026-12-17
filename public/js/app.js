@@ -86,6 +86,7 @@ async function initSite() {
   try {
     const res = await fetch('/api/site');
     siteData = await res.json();
+    renderAnnouncements();
     applyTranslations();
     renderSlider();
     renderServices();
@@ -96,6 +97,60 @@ async function initSite() {
   } catch (err) {
     console.error('Failed to load site data:', err);
   }
+}
+
+function renderAnnouncements() {
+  const ann = siteData.announcements || {};
+  if (ann.tickerText) {
+    const t1 = document.getElementById('announcement-text-1');
+    const t2 = document.getElementById('announcement-text-2');
+    if (t1) t1.textContent = ann.tickerText;
+    if (t2) t2.textContent = ann.tickerText;
+  }
+
+  const section = document.getElementById('announcements-section');
+  const grid = document.getElementById('announcements-grid');
+  if (!section || !grid) return;
+
+  const cards = (ann.cards || []).filter((c) => c.active !== false);
+  if (!cards.length) {
+    section.classList.add('hidden');
+    return;
+  }
+
+  section.classList.remove('hidden');
+  grid.innerHTML = cards
+    .map(
+      (c) => `
+      <div class="light-card rounded-2xl p-5 border-t-4 border-t-red-600 flex flex-col justify-between gap-3.5 hover:-translate-y-0.5 transition">
+        <div class="space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-red-50 text-red-700 border border-red-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+              ${escapeHtml(c.badge || 'UPDATE')}
+            </span>
+            ${
+              c.createdAt
+                ? `<span class="text-[11px] text-slate-400 font-medium">${new Date(c.createdAt).toLocaleDateString()}</span>`
+                : ''
+            }
+          </div>
+          <h3 class="font-display font-bold text-lg text-slate-900 leading-snug">${escapeHtml(c.title)}</h3>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(c.message)}</p>
+        </div>
+        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <a href="${escapeHtml(waLink(`Hello ARE Travels, I want to know more about: ${c.title}`))}" target="_blank" rel="noopener"
+            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition">
+            <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+            Enquire on WhatsApp
+          </a>
+          <a href="#enquiry" class="text-xs font-semibold text-sky-700 hover:text-sky-800 transition">
+            Book Now &rarr;
+          </a>
+        </div>
+      </div>`
+    )
+    .join('');
 }
 
 function renderSlider() {
