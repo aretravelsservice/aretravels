@@ -693,6 +693,39 @@ document.addEventListener('DOMContentLoaded', () => {
   // Enquiry Form Submit
   const form = document.getElementById('enquiry-form');
   const statusEl = document.getElementById('enq-status');
+  const docInput = document.getElementById('enq-document');
+  const docClearBtn = document.getElementById('enq-doc-clear');
+  const docInfoEl = document.getElementById('enq-doc-info');
+
+  docInput?.addEventListener('change', () => {
+    const file = docInput.files?.[0];
+    if (!file) {
+      docClearBtn?.classList.add('hidden');
+      docInfoEl?.classList.add('hidden');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      docInput.value = '';
+      docClearBtn?.classList.add('hidden');
+      docInfoEl?.classList.add('hidden');
+      statusEl.className = 'text-sm rounded-xl px-4 py-3 bg-rose-50 border border-rose-200 text-rose-800 font-medium';
+      statusEl.textContent = 'File size must be 5 MB or smaller.';
+      statusEl.classList.remove('hidden');
+      return;
+    }
+    statusEl?.classList.add('hidden');
+    docClearBtn?.classList.remove('hidden');
+    if (docInfoEl) {
+      docInfoEl.textContent = `Attached: ${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+      docInfoEl.classList.remove('hidden');
+    }
+  });
+
+  docClearBtn?.addEventListener('click', () => {
+    if (docInput) docInput.value = '';
+    docClearBtn.classList.add('hidden');
+    docInfoEl?.classList.add('hidden');
+  });
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -706,19 +739,29 @@ document.addEventListener('DOMContentLoaded', () => {
       submitBtn.innerHTML = `<span class="inline-flex items-center justify-center gap-2"><span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Sending...</span></span>`;
     }
 
-    const payload = {
-      name: document.getElementById('enq-name').value.trim(),
-      phone: document.getElementById('enq-phone').value.trim(),
-      service: document.getElementById('enq-service').value,
-      message: document.getElementById('enq-message').value.trim()
-    };
+    const name = document.getElementById('enq-name').value.trim();
+    const phone = document.getElementById('enq-phone').value.trim();
+    const service = document.getElementById('enq-service').value;
+    const message = document.getElementById('enq-message').value.trim();
+    const file = docInput?.files?.[0];
 
     try {
-      const res = await fetch('/api/enquiries', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+      let res;
+      if (file) {
+        const fd = new FormData();
+        fd.append('name', name);
+        fd.append('phone', phone);
+        fd.append('service', service);
+        fd.append('message', message);
+        fd.append('document', file);
+        res = await fetch('/api/enquiries', { method: 'POST', body: fd });
+      } else {
+        res = await fetch('/api/enquiries', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, phone, service, message })
+        });
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Submission failed');
 
@@ -726,6 +769,8 @@ document.addEventListener('DOMContentLoaded', () => {
       statusEl.textContent = t('sections.submitSuccess', 'Thank you! Your enquiry has been submitted.');
       statusEl.classList.remove('hidden');
       form.reset();
+      docClearBtn?.classList.add('hidden');
+      docInfoEl?.classList.add('hidden');
     } catch (err) {
       statusEl.className = 'text-sm rounded-xl px-4 py-3 bg-rose-50 border border-rose-200 text-rose-800 font-medium';
       statusEl.textContent = err.message;

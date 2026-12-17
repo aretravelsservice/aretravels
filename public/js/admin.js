@@ -7,6 +7,16 @@ let adminData = null;
 let currentTab = 'enquiries';
 let deferredInstallPrompt = null;
 
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  const installBtn = document.getElementById('install-pwa-btn');
+  if (installBtn) {
+    installBtn.classList.remove('hidden');
+    installBtn.classList.add('flex');
+  }
+});
+
 async function initFirebaseAuth() {
   if (firebaseAuth) return firebaseAuth;
   const cfgRes = await fetch('/api/auth-config');
@@ -180,6 +190,22 @@ function renderEnquiries() {
           ${escapeHtml(enq.message || 'No additional message')}
         </div>
 
+        ${
+          enq.docPath
+            ? `<div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs">
+                <span class="font-semibold text-amber-900 truncate">📎 ${escapeHtml(enq.docName || 'Attached Document')}</span>
+                <button
+                  type="button"
+                  class="download-doc-btn px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0 transition"
+                  data-id="${escapeHtml(enq.id)}"
+                  data-name="${escapeHtml(enq.docName || 'document')}"
+                >
+                  Download
+                </button>
+              </div>`
+            : ''
+        }
+
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
           <div class="text-slate-500">${new Date(enq.createdAt).toLocaleString()}</div>
           <div class="flex items-center gap-2">
@@ -203,6 +229,36 @@ function renderEnquiries() {
       } catch (err) {
         showToast(err.message, true);
       }
+    });
+  });
+
+  list.querySelectorAll('.download-doc-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      withButtonLoading(btn, 'Downloading...', async () => {
+        try {
+          if (firebaseAuth?.currentUser) {
+            adminToken = await firebaseAuth.currentUser.getIdToken();
+          }
+          const res = await fetch(`/api/admin/enquiries/${btn.dataset.id}/document`, {
+            headers: { Authorization: `Bearer ${adminToken}` }
+          });
+          if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.error || 'Download failed');
+          }
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = btn.dataset.name || 'document';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 
@@ -1001,19 +1057,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // PWA Install Prompt
   const installBtn = document.getElementById('install-pwa-btn');
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
+  const isStandalone =
+    window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+  if (installBtn && !isStandalone) {
     installBtn.classList.remove('hidden');
     installBtn.classList.add('flex');
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    installBtn?.classList.add('hidden');
+    showToast('ARE Admin App installed!');
   });
 
   installBtn?.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    installBtn.classList.add('hidden');
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      if (outcome === 'accepted') {
+        installBtn.classList.add('hidden');
+      }
+    } else {
+      showToast('Browser ke URL bar me Install / Open in app icon, ya 3-dots menu → "Install App / Add to Home Screen" par click karein.');
+    }
   });
 
   if ('serviceWorker' in navigator) {

@@ -42,6 +42,21 @@ function sortByOrder(list = []) {
     .map((item) => item.srv);
 }
 
+const DOC_BUCKET = 'enquiry-docs';
+const ALLOWED_DOC_MIMES = new Set(['application/pdf', 'image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+
+async function ensurePrivateDocBucket(supabaseUrl, supabaseKey) {
+  await fetch(`${supabaseUrl}/storage/v1/bucket`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${supabaseKey}`,
+      apikey: supabaseKey,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ id: DOC_BUCKET, name: DOC_BUCKET, public: false })
+  }).catch(() => {});
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
 
@@ -94,13 +109,78 @@ export async function onRequest(context) {
       });
     }
 
-    // --- PUBLIC ENQUIRY ---
+    // --- PUBLIC ENQUIRY (supports JSON or multipart/form-data with optional document) ---
     if (method === 'POST' && apiPath === '/enquiries') {
-      const body = await request.json().catch(() => ({}));
-      const { name, phone, service, message } = body;
-      if (!name || !phone) {
+      const contentType = request.headers.get('content-type') || '';
+      let name = '';
+      let phone = '';
+      let service = '';
+      let message = '';
+      let docFile = null;
+
+      if (contentType.includes('multipart/form-data')) {
+        const form = await request.formData();
+        name = String(form.get('name') || '');
+        phone = String(form.get('phone') || '');
+        service = String(form.get('service') || '');
+        message = String(form.get('message') || '');
+        const fileEntry = form.get('document');
+        if (fileEntry && typeof fileEntry !== 'string' && fileEntry.size > 0) {
+          docFile = fileEntry;
+        }
+      } else {
+        const body = await request.json().catch(() => ({}));
+        name = body.name || '';
+        phone = body.phone || '';
+        service = body.service || '';
+        message = body.message || '';
+      }
+
+      if (!name.trim() || !phone.trim()) {
         return json({ error: 'Name and phone are required' }, 400);
       }
+
+      let docMeta = null;
+      if (docFile) {
+        if (!ALLOWED_DOC_MIMES.has(docFile.type)) {
+          return json({ error: 'Only PDF, JPG, PNG or WEBP files are allowed' }, 400);
+        }
+        if (docFile.size > 5 * 1024 * 1024) {
+          return json({ error: 'Document must be 5 MB or smaller' }, 400);
+        }
+        const supabaseUrl = env.SUPABASE_URL;
+        const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY;
+        if (!supabaseUrl || !supabaseKey) {
+          return json({ error: 'Document storage not configured' }, 500);
+        }
+
+        await ensurePrivateDocBucket(supabaseUrl, supabaseKey);
+        const origName = docFile.name || 'document';
+        const dotIdx = origName.lastIndexOf('.');
+        const ext = dotIdx !== -1 ? origName.slice(dotIdx) : docFile.type === 'application/pdf' ? '.pdf' : '.jpg';
+        const storagePath = `enquiries/doc-${Date.now()}-${Math.round(Math.random() * 1e6)}${ext}`;
+
+        const uploadRes = await fetch(`${supabaseUrl}/storage/v1/object/${DOC_BUCKET}/${storagePath}`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${supabaseKey}`,
+            apikey: supabaseKey,
+            'Content-Type': docFile.type || 'application/octet-stream',
+            'x-upsert': 'false'
+          },
+          body: await docFile.arrayBuffer()
+        });
+        if (!uploadRes.ok) {
+          const errMsg = await uploadRes.text();
+          return json({ error: `Document upload failed: ${errMsg}` }, 500);
+        }
+        docMeta = {
+          docPath: storagePath,
+          docName: origName,
+          docMime: docFile.type
+        };
+      }
+
       const db = await readDb(env);
       const enquiry = {
         id: `enq-${Date.now()}`,
@@ -108,6 +188,7 @@ export async function onRequest(context) {
         phone: String(phone).trim(),
         service: String(service || 'General Enquiry').trim(),
         message: String(message || '').trim(),
+        ...(docMeta || {}),
         status: 'New',
         createdAt: new Date().toISOString()
       };
@@ -414,7 +495,39 @@ export async function onRequest(context) {
         }
       }
 
-      // --- ENQUIRIES CRUD ---
+      // --- ENQUIRIES CRUD & PRIVATE DOCUMENT DOWNLOAD ---
+      const enquiryDocMatch = apiPath.match(/^\/admin\/enquiries\/([^/]+)\/document$/);
+      if (enquiryDocMatch && method === 'GET') {
+        const id = decodeURIComponent(enquiryDocMatch[1]);
+        const enquiry = db.enquiries.find((e) => e.id === id);
+        if (!enquiry || !enquiry.docPath) {
+          return json({ error: 'Document not found' }, 404);
+        }
+        const supabaseUrl = env.SUPABASE_URL;
+        const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY;
+        if (!supabaseUrl || !supabaseKey) {
+          return json({ error: 'Storage not configured' }, 500);
+        }
+        const dlRes = await fetch(`${supabaseUrl}/storage/v1/object/${DOC_BUCKET}/${enquiry.docPath}`, {
+          headers: {
+            Authorization: `Bearer ${supabaseKey}`,
+            apikey: supabaseKey
+          }
+        });
+        if (!dlRes.ok) {
+          return json({ error: 'Failed to fetch document from storage' }, 500);
+        }
+        const safeDownloadName = String(enquiry.docName || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
+        return new Response(dlRes.body, {
+          status: 200,
+          headers: {
+            'Content-Type': enquiry.docMime || 'application/octet-stream',
+            'Content-Disposition': `attachment; filename="${safeDownloadName}"`,
+            ...CORS_HEADERS
+          }
+        });
+      }
+
       const enquiryMatch = apiPath.match(/^\/admin\/enquiries\/([^/]+)$/);
       if (enquiryMatch) {
         const id = decodeURIComponent(enquiryMatch[1]);
@@ -427,6 +540,20 @@ export async function onRequest(context) {
           return json({ ok: true, enquiry: db.enquiries[idx] });
         }
         if (method === 'DELETE') {
+          const target = db.enquiries.find((e) => e.id === id);
+          if (target?.docPath) {
+            const supabaseUrl = env.SUPABASE_URL;
+            const supabaseKey = env.SUPABASE_SERVICE_ROLE_KEY || env.SUPABASE_ANON_KEY;
+            if (supabaseUrl && supabaseKey) {
+              await fetch(`${supabaseUrl}/storage/v1/object/${DOC_BUCKET}/${target.docPath}`, {
+                method: 'DELETE',
+                headers: {
+                  Authorization: `Bearer ${supabaseKey}`,
+                  apikey: supabaseKey
+                }
+              }).catch(() => {});
+            }
+          }
           db.enquiries = db.enquiries.filter((e) => e.id !== id);
           await writeDb(env, db);
           return json({ ok: true });
