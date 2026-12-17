@@ -78,7 +78,7 @@ function toKebabCase(str = 'Globe') {
 }
 
 function waLink(message = '') {
-  const num = siteData.settings.whatsapp || '918018691810';
+  const num = siteData.settings?.whatsapp || '918018691810';
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 
@@ -86,7 +86,6 @@ async function initSite() {
   try {
     const res = await fetch('/api/site');
     siteData = await res.json();
-    renderSettings();
     applyTranslations();
     renderSlider();
     renderServices();
@@ -96,64 +95,6 @@ async function initSite() {
     if (window.lucide) window.lucide.createIcons();
   } catch (err) {
     console.error('Failed to load site data:', err);
-  }
-}
-
-function renderSettings() {
-  const s = siteData.settings;
-  document.title = `${s.brandName || 'ARE TRAVELS'} — ${s.tagline || 'Your Journey, Our Priority'}`;
-
-  const setText = (id, val) => {
-    const el = document.getElementById(id);
-    if (el && val) el.textContent = val;
-  };
-
-  setText('announcement-text-1', s.announcement);
-  setText('announcement-text-2', s.announcement);
-  setText('nav-brand-name', s.brandName);
-  setText('nav-tagline', s.tagline);
-  setText('nav-phone-label', s.phone);
-  setText('sub-tagline', s.subTagline);
-  setText('contact-phone', s.phone);
-  setText('contact-landline', s.landline);
-  setText('contact-email', s.email);
-  setText('contact-address', s.address);
-  setText('footer-brand', s.brandName);
-  setText('footer-address', s.address);
-
-  const phoneClean = (s.phone || '').replace(/\s+/g, '');
-  const landlineClean = (s.landline || '').replace(/[^0-9+]/g, '');
-
-  const setHref = (id, href) => {
-    const el = document.getElementById(id);
-    if (el) el.href = href;
-  };
-
-  setHref('nav-call-btn', `tel:${phoneClean}`);
-  setHref('mobile-call-btn', `tel:${phoneClean}`);
-  setHref('contact-phone-link', `tel:${phoneClean}`);
-  setHref('contact-landline-link', `tel:${landlineClean}`);
-  setHref('contact-email-link', `mailto:${s.email || ''}`);
-  setHref('nav-wa-btn', waLink(`Hello ${s.brandName || 'ARE Travels'}, I would like to enquire about your services.`));
-  setHref('mobile-wa-btn', waLink(`Hello ${s.brandName || 'ARE Travels'}, I would like to enquire about your services.`));
-
-  const badgesEl = document.getElementById('trust-badges');
-  if (badgesEl && Array.isArray(s.badges)) {
-    const badgeStyles = [
-      'bg-sky-50 text-sky-800 border-sky-200',
-      'bg-emerald-50 text-emerald-800 border-emerald-200',
-      'bg-indigo-50 text-indigo-800 border-indigo-200',
-      'bg-amber-50 text-amber-800 border-amber-200'
-    ];
-    badgesEl.innerHTML = s.badges
-      .map(
-        (b, i) => `
-        <span class="inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold tracking-wide uppercase border ${badgeStyles[i % badgeStyles.length]}">
-          <i data-lucide="badge-check" class="w-3.5 h-3.5 shrink-0"></i>
-          <span class="truncate">${escapeHtml(b)}</span>
-        </span>`
-      )
-      .join('');
   }
 }
 
@@ -607,6 +548,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
   form?.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const submitBtn = form.querySelector('button[type="submit"]');
+    if (submitBtn?.dataset.busy === 'true') return;
+    const prevHtml = submitBtn ? submitBtn.innerHTML : '';
+    if (submitBtn) {
+      submitBtn.dataset.busy = 'true';
+      submitBtn.disabled = true;
+      submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+      submitBtn.innerHTML = `<span class="inline-flex items-center justify-center gap-2"><span class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></span><span>Sending...</span></span>`;
+    }
+
     const payload = {
       name: document.getElementById('enq-name').value.trim(),
       phone: document.getElementById('enq-phone').value.trim(),
@@ -631,6 +582,13 @@ document.addEventListener('DOMContentLoaded', () => {
       statusEl.className = 'text-sm rounded-xl px-4 py-3 bg-rose-50 border border-rose-200 text-rose-800 font-medium';
       statusEl.textContent = err.message;
       statusEl.classList.remove('hidden');
+    } finally {
+      if (submitBtn) {
+        submitBtn.dataset.busy = 'false';
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+        submitBtn.innerHTML = prevHtml;
+      }
     }
   });
 

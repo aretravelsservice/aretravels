@@ -47,6 +47,25 @@ function showToast(msg, isError = false) {
   setTimeout(() => el.classList.add('hidden'), 3200);
 }
 
+async function withButtonLoading(btn, loadingText, fn) {
+  if (!btn) return fn();
+  if (btn.dataset.busy === 'true') return;
+  btn.dataset.busy = 'true';
+  const prevDisabled = btn.disabled;
+  const prevHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.classList.add('opacity-75', 'cursor-not-allowed');
+  btn.innerHTML = `<span class="inline-flex items-center justify-center gap-1.5"><span class="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin shrink-0"></span><span>${escapeHtml(loadingText)}</span></span>`;
+  try {
+    return await fn();
+  } finally {
+    btn.dataset.busy = 'false';
+    btn.disabled = prevDisabled;
+    btn.classList.remove('opacity-75', 'cursor-not-allowed');
+    btn.innerHTML = prevHtml;
+  }
+}
+
 async function api(url, options = {}) {
   if (firebaseAuth?.currentUser) {
     adminToken = await firebaseAuth.currentUser.getIdToken();
@@ -68,6 +87,7 @@ async function api(url, options = {}) {
 }
 
 function showView(isLoggedIn) {
+  document.getElementById('auth-loading-view')?.classList.add('hidden');
   document.getElementById('login-view').classList.toggle('hidden', isLoggedIn);
   document.getElementById('dashboard-view').classList.toggle('hidden', !isLoggedIn);
   if (window.lucide) window.lucide.createIcons();
@@ -96,7 +116,6 @@ async function loadAdminData() {
     renderSlides();
     renderServices();
     renderChecklists();
-    fillSettingsForm();
     switchTab(currentTab);
     if (window.lucide) window.lucide.createIcons();
   } catch (err) {
@@ -186,15 +205,17 @@ function renderEnquiries() {
   });
 
   list.querySelectorAll('.del-enq-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       if (!confirm('Delete this enquiry?')) return;
-      try {
-        await api(`/api/admin/enquiries/${btn.dataset.id}`, { method: 'DELETE' });
-        showToast('Enquiry deleted');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, 'Deleting...', async () => {
+        try {
+          await api(`/api/admin/enquiries/${btn.dataset.id}`, { method: 'DELETE' });
+          showToast('Enquiry deleted');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 }
@@ -256,7 +277,7 @@ function renderSlides() {
     .join('');
 
   list.querySelectorAll('.save-slide-order-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       const id = btn.dataset.id;
       const input = list.querySelector(`.slide-order-input[data-id="${CSS.escape(id)}"]`);
       const rawVal = input ? input.value.trim() : '';
@@ -265,45 +286,51 @@ function renderSlides() {
         showToast('Please enter a valid number (1 or higher)', true);
         return;
       }
-      try {
-        await api(`/api/admin/slides/${id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ order })
-        });
-        showToast('Banner order updated!');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, 'Saving...', async () => {
+        try {
+          await api(`/api/admin/slides/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ order })
+          });
+          showToast('Banner order updated!');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 
   list.querySelectorAll('.toggle-slide-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       const nextActive = btn.dataset.active !== 'true';
-      try {
-        await api(`/api/admin/slides/${btn.dataset.id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ active: nextActive })
-        });
-        showToast('Slide updated');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, nextActive ? 'Showing...' : 'Hiding...', async () => {
+        try {
+          await api(`/api/admin/slides/${btn.dataset.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ active: nextActive })
+          });
+          showToast('Slide updated');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 
   list.querySelectorAll('.del-slide-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       if (!confirm('Delete this banner slide?')) return;
-      try {
-        await api(`/api/admin/slides/${btn.dataset.id}`, { method: 'DELETE' });
-        showToast('Slide deleted');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, 'Deleting...', async () => {
+        try {
+          await api(`/api/admin/slides/${btn.dataset.id}`, { method: 'DELETE' });
+          showToast('Slide deleted');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 }
@@ -380,7 +407,7 @@ function renderServices() {
     .join('');
 
   list.querySelectorAll('.save-order-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       const id = btn.dataset.id;
       const input = list.querySelector(`.srv-order-input[data-id="${CSS.escape(id)}"]`);
       const rawVal = input ? input.value.trim() : '';
@@ -389,16 +416,18 @@ function renderServices() {
         showToast('Please enter a valid number (1 or higher)', true);
         return;
       }
-      try {
-        await api(`/api/admin/services/${id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ order })
-        });
-        showToast('Service order updated!');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, 'Saving...', async () => {
+        try {
+          await api(`/api/admin/services/${id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ order })
+          });
+          showToast('Service order updated!');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 
@@ -422,30 +451,35 @@ function renderServices() {
   });
 
   list.querySelectorAll('.toggle-srv-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        await api(`/api/admin/services/${btn.dataset.id}`, {
-          method: 'PUT',
-          body: JSON.stringify({ active: btn.dataset.active !== 'true' })
-        });
-        showToast('Service visibility updated');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+    btn.addEventListener('click', () => {
+      const nextActive = btn.dataset.active !== 'true';
+      withButtonLoading(btn, nextActive ? 'Showing...' : 'Hiding...', async () => {
+        try {
+          await api(`/api/admin/services/${btn.dataset.id}`, {
+            method: 'PUT',
+            body: JSON.stringify({ active: nextActive })
+          });
+          showToast('Service visibility updated');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 
   list.querySelectorAll('.del-srv-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       if (!confirm('Delete this service?')) return;
-      try {
-        await api(`/api/admin/services/${btn.dataset.id}`, { method: 'DELETE' });
-        showToast('Service deleted');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, 'Deleting...', async () => {
+        try {
+          await api(`/api/admin/services/${btn.dataset.id}`, { method: 'DELETE' });
+          showToast('Service deleted');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
 }
@@ -471,30 +505,19 @@ function renderChecklists() {
     .join('');
 
   list.querySelectorAll('.del-chk-btn').forEach((btn) => {
-    btn.addEventListener('click', async () => {
+    btn.addEventListener('click', () => {
       if (!confirm('Delete this checklist?')) return;
-      try {
-        await api(`/api/admin/checklists/${btn.dataset.id}`, { method: 'DELETE' });
-        showToast('Checklist deleted');
-        loadAdminData();
-      } catch (err) {
-        showToast(err.message, true);
-      }
+      withButtonLoading(btn, 'Deleting...', async () => {
+        try {
+          await api(`/api/admin/checklists/${btn.dataset.id}`, { method: 'DELETE' });
+          showToast('Checklist deleted');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
     });
   });
-}
-
-function fillSettingsForm() {
-  const s = adminData.settings || {};
-  document.getElementById('set-brand').value = s.brandName || '';
-  document.getElementById('set-tagline').value = s.tagline || '';
-  document.getElementById('set-subtagline').value = s.subTagline || '';
-  document.getElementById('set-announcement').value = s.announcement || '';
-  document.getElementById('set-phone').value = s.phone || '';
-  document.getElementById('set-whatsapp').value = s.whatsapp || '';
-  document.getElementById('set-landline').value = s.landline || '';
-  document.getElementById('set-email').value = s.email || '';
-  document.getElementById('set-address').value = s.address || '';
 }
 
 function getFunnySecurityPopupContent(errOrMsg = '') {
@@ -611,7 +634,6 @@ function closeSecurityPopup() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  showView(false);
 
   const emailInput = document.getElementById('login-email');
   const passwordInput = document.getElementById('login-password');
@@ -663,67 +685,77 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     })
     .catch((err) => {
+      showView(false);
       showLoginError(err);
     });
 
   // Email + Password Login
-  document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+  document.getElementById('login-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const errEl = document.getElementById('login-error');
     errEl.classList.add('hidden');
-    try {
-      const auth = await initFirebaseAuth();
-      const email = document.getElementById('login-email').value.trim();
-      const password = document.getElementById('login-password').value;
-      const remember = document.getElementById('login-remember')?.checked !== false;
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    withButtonLoading(submitBtn, 'Signing in...', async () => {
+      try {
+        const auth = await initFirebaseAuth();
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+        const remember = document.getElementById('login-remember')?.checked !== false;
 
-      localStorage.setItem('are_admin_remember', String(remember));
-      if (remember) {
-        localStorage.setItem('are_admin_saved_email', email);
-      } else {
-        localStorage.removeItem('are_admin_saved_email');
+        localStorage.setItem('are_admin_remember', String(remember));
+        if (remember) {
+          localStorage.setItem('are_admin_saved_email', email);
+        } else {
+          localStorage.removeItem('are_admin_saved_email');
+        }
+
+        if (firebaseSdk.setPersistence) {
+          await firebaseSdk.setPersistence(
+            auth,
+            remember ? firebaseSdk.browserLocalPersistence : firebaseSdk.browserSessionPersistence
+          );
+        }
+
+        const cred = await firebaseSdk.signInWithEmailAndPassword(auth, email, password);
+        adminToken = await cred.user.getIdToken();
+        await loadAdminData();
+      } catch (err) {
+        showLoginError(err);
       }
-
-      if (firebaseSdk.setPersistence) {
-        await firebaseSdk.setPersistence(
-          auth,
-          remember ? firebaseSdk.browserLocalPersistence : firebaseSdk.browserSessionPersistence
-        );
-      }
-
-      const cred = await firebaseSdk.signInWithEmailAndPassword(auth, email, password);
-      adminToken = await cred.user.getIdToken();
-      await loadAdminData();
-    } catch (err) {
-      showLoginError(err);
-    }
+    });
   });
 
   // Google Sign-In
-  document.getElementById('google-login-btn')?.addEventListener('click', async () => {
+  document.getElementById('google-login-btn')?.addEventListener('click', (e) => {
     const errEl = document.getElementById('login-error');
     errEl.classList.add('hidden');
-    try {
-      const auth = await initFirebaseAuth();
-      const remember = document.getElementById('login-remember')?.checked !== false;
-      localStorage.setItem('are_admin_remember', String(remember));
-      if (firebaseSdk.setPersistence) {
-        await firebaseSdk.setPersistence(
-          auth,
-          remember ? firebaseSdk.browserLocalPersistence : firebaseSdk.browserSessionPersistence
-        );
+    withButtonLoading(e.currentTarget, 'Connecting Google...', async () => {
+      try {
+        const auth = await initFirebaseAuth();
+        const remember = document.getElementById('login-remember')?.checked !== false;
+        localStorage.setItem('are_admin_remember', String(remember));
+        if (firebaseSdk.setPersistence) {
+          await firebaseSdk.setPersistence(
+            auth,
+            remember ? firebaseSdk.browserLocalPersistence : firebaseSdk.browserSessionPersistence
+          );
+        }
+        const provider = new firebaseSdk.GoogleAuthProvider();
+        const cred = await firebaseSdk.signInWithPopup(auth, provider);
+        adminToken = await cred.user.getIdToken();
+        await loadAdminData();
+      } catch (err) {
+        showLoginError(err);
       }
-      const provider = new firebaseSdk.GoogleAuthProvider();
-      const cred = await firebaseSdk.signInWithPopup(auth, provider);
-      adminToken = await cred.user.getIdToken();
-      await loadAdminData();
-    } catch (err) {
-      showLoginError(err);
-    }
+    });
   });
 
-  document.getElementById('logout-btn')?.addEventListener('click', () => logout(true));
-  document.getElementById('refresh-data-btn')?.addEventListener('click', () => loadAdminData());
+  document.getElementById('logout-btn')?.addEventListener('click', (e) =>
+    withButtonLoading(e.currentTarget, 'Logging out...', () => logout(true))
+  );
+  document.getElementById('refresh-data-btn')?.addEventListener('click', (e) =>
+    withButtonLoading(e.currentTarget, 'Refreshing...', () => loadAdminData())
+  );
 
   document.querySelectorAll('.admin-tab').forEach((btn) => {
     btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -746,34 +778,38 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Add Slide
-  document.getElementById('slide-form')?.addEventListener('submit', async (e) => {
+  document.getElementById('slide-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     const rawSlideOrder = document.getElementById('slide-order')?.value.trim() || '';
-    try {
-      await api('/api/admin/slides', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: document.getElementById('slide-title').value.trim(),
-          badge: document.getElementById('slide-badge').value.trim(),
-          subtitle: document.getElementById('slide-subtitle').value.trim(),
-          imageUrl: document.getElementById('slide-image-url').value.trim(),
-          ctaText: document.getElementById('slide-cta').value.trim() || 'Enquire Now',
-          ctaLink: '#services',
-          order: rawSlideOrder === '' ? null : Number(rawSlideOrder),
-          active: true
-        })
-      });
-      e.target.reset();
-      showToast('New banner slide added!');
-      loadAdminData();
-    } catch (err) {
-      showToast(err.message, true);
-    }
+    withButtonLoading(submitBtn, 'Adding Slide...', async () => {
+      try {
+        await api('/api/admin/slides', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('slide-title').value.trim(),
+            badge: document.getElementById('slide-badge').value.trim(),
+            subtitle: document.getElementById('slide-subtitle').value.trim(),
+            imageUrl: document.getElementById('slide-image-url').value.trim(),
+            ctaText: document.getElementById('slide-cta').value.trim() || 'Enquire Now',
+            ctaLink: '#services',
+            order: rawSlideOrder === '' ? null : Number(rawSlideOrder),
+            active: true
+          })
+        });
+        e.target.reset();
+        showToast('New banner slide added!');
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
   });
 
   // Add/Edit Service
-  document.getElementById('service-form')?.addEventListener('submit', async (e) => {
+  document.getElementById('service-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     const editId = document.getElementById('srv-edit-id').value;
     const rawOrder = document.getElementById('srv-order')?.value.trim() || '';
     const payload = {
@@ -785,22 +821,24 @@ document.addEventListener('DOMContentLoaded', () => {
       order: rawOrder === '' ? null : Number(rawOrder),
       description: document.getElementById('srv-desc').value.trim()
     };
-    try {
-      if (editId) {
-        await api(`/api/admin/services/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
-        showToast('Service updated!');
-      } else {
-        await api('/api/admin/services', { method: 'POST', body: JSON.stringify(payload) });
-        showToast('New service added!');
+    withButtonLoading(submitBtn, editId ? 'Updating...' : 'Saving...', async () => {
+      try {
+        if (editId) {
+          await api(`/api/admin/services/${editId}`, { method: 'PUT', body: JSON.stringify(payload) });
+          showToast('Service updated!');
+        } else {
+          await api('/api/admin/services', { method: 'POST', body: JSON.stringify(payload) });
+          showToast('New service added!');
+        }
+        e.target.reset();
+        document.getElementById('srv-edit-id').value = '';
+        document.getElementById('service-form-heading').textContent = 'Add New Service';
+        document.getElementById('srv-cancel-edit').classList.add('hidden');
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message, true);
       }
-      e.target.reset();
-      document.getElementById('srv-edit-id').value = '';
-      document.getElementById('service-form-heading').textContent = 'Add New Service';
-      document.getElementById('srv-cancel-edit').classList.add('hidden');
-      loadAdminData();
-    } catch (err) {
-      showToast(err.message, true);
-    }
+    });
   });
 
   document.getElementById('srv-cancel-edit')?.addEventListener('click', () => {
@@ -811,51 +849,30 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Add Checklist
-  document.getElementById('checklist-form')?.addEventListener('submit', async (e) => {
+  document.getElementById('checklist-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
     const items = document
       .getElementById('chk-items')
       .value.split('\n')
       .map((l) => l.trim())
       .filter(Boolean);
-    try {
-      await api('/api/admin/checklists', {
-        method: 'POST',
-        body: JSON.stringify({
-          title: document.getElementById('chk-title').value.trim(),
-          items
-        })
-      });
-      e.target.reset();
-      showToast('Checklist added!');
-      loadAdminData();
-    } catch (err) {
-      showToast(err.message, true);
-    }
-  });
-
-  // Save Settings
-  document.getElementById('settings-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const payload = {
-      brandName: document.getElementById('set-brand').value.trim(),
-      tagline: document.getElementById('set-tagline').value.trim(),
-      subTagline: document.getElementById('set-subtagline').value.trim(),
-      announcement: document.getElementById('set-announcement').value.trim(),
-      phone: document.getElementById('set-phone').value.trim(),
-      whatsapp: document.getElementById('set-whatsapp').value.trim(),
-      landline: document.getElementById('set-landline').value.trim(),
-      email: document.getElementById('set-email').value.trim(),
-      address: document.getElementById('set-address').value.trim()
-    };
-
-    try {
-      await api('/api/admin/settings', { method: 'PUT', body: JSON.stringify(payload) });
-      showToast('Settings saved successfully!');
-      loadAdminData();
-    } catch (err) {
-      showToast(err.message, true);
-    }
+    withButtonLoading(submitBtn, 'Adding...', async () => {
+      try {
+        await api('/api/admin/checklists', {
+          method: 'POST',
+          body: JSON.stringify({
+            title: document.getElementById('chk-title').value.trim(),
+            items
+          })
+        });
+        e.target.reset();
+        showToast('Checklist added!');
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
   });
 
   // PWA Install Prompt
