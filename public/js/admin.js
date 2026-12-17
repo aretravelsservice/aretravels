@@ -613,6 +613,31 @@ function closeSecurityPopup() {
 document.addEventListener('DOMContentLoaded', () => {
   showView(false);
 
+  const emailInput = document.getElementById('login-email');
+  const passwordInput = document.getElementById('login-password');
+  const rememberInput = document.getElementById('login-remember');
+  const togglePasswordBtn = document.getElementById('toggle-password-btn');
+  const eyeOpenIcon = document.getElementById('eye-open-icon');
+  const eyeClosedIcon = document.getElementById('eye-closed-icon');
+
+  const savedRemember = localStorage.getItem('are_admin_remember');
+  if (rememberInput && savedRemember !== null) {
+    rememberInput.checked = savedRemember === 'true';
+  }
+  const savedEmail = localStorage.getItem('are_admin_saved_email');
+  if (emailInput && savedEmail && (!rememberInput || rememberInput.checked)) {
+    emailInput.value = savedEmail;
+  }
+
+  togglePasswordBtn?.addEventListener('click', () => {
+    if (!passwordInput) return;
+    const showing = passwordInput.type === 'text';
+    passwordInput.type = showing ? 'password' : 'text';
+    eyeOpenIcon?.classList.toggle('hidden', !showing);
+    eyeClosedIcon?.classList.toggle('hidden', showing);
+    togglePasswordBtn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+  });
+
   document.getElementById('sec-popup-close')?.addEventListener('click', closeSecurityPopup);
   document.getElementById('security-popup')?.addEventListener('click', (e) => {
     if (e.target.id === 'security-popup') closeSecurityPopup();
@@ -650,6 +675,22 @@ document.addEventListener('DOMContentLoaded', () => {
       const auth = await initFirebaseAuth();
       const email = document.getElementById('login-email').value.trim();
       const password = document.getElementById('login-password').value;
+      const remember = document.getElementById('login-remember')?.checked !== false;
+
+      localStorage.setItem('are_admin_remember', String(remember));
+      if (remember) {
+        localStorage.setItem('are_admin_saved_email', email);
+      } else {
+        localStorage.removeItem('are_admin_saved_email');
+      }
+
+      if (firebaseSdk.setPersistence) {
+        await firebaseSdk.setPersistence(
+          auth,
+          remember ? firebaseSdk.browserLocalPersistence : firebaseSdk.browserSessionPersistence
+        );
+      }
+
       const cred = await firebaseSdk.signInWithEmailAndPassword(auth, email, password);
       adminToken = await cred.user.getIdToken();
       await loadAdminData();
@@ -664,6 +705,14 @@ document.addEventListener('DOMContentLoaded', () => {
     errEl.classList.add('hidden');
     try {
       const auth = await initFirebaseAuth();
+      const remember = document.getElementById('login-remember')?.checked !== false;
+      localStorage.setItem('are_admin_remember', String(remember));
+      if (firebaseSdk.setPersistence) {
+        await firebaseSdk.setPersistence(
+          auth,
+          remember ? firebaseSdk.browserLocalPersistence : firebaseSdk.browserSessionPersistence
+        );
+      }
       const provider = new firebaseSdk.GoogleAuthProvider();
       const cred = await firebaseSdk.signInWithPopup(auth, provider);
       adminToken = await cred.user.getIdToken();
