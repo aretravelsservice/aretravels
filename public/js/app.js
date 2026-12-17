@@ -9,6 +9,7 @@ let siteData = {
 
 let currentSlide = 0;
 let sliderTimer = null;
+let heroControlsBound = false;
 let selectedCategory = 'All';
 let searchQuery = '';
 let currentLang = localStorage.getItem('are_lang') || 'en';
@@ -282,8 +283,55 @@ function renderSlider() {
     .join('');
 
   dotsEl.querySelectorAll('.slider-dot').forEach((btn) => {
-    btn.addEventListener('click', () => goToSlide(Number(btn.dataset.index)));
+    btn.addEventListener('click', () => {
+      goToSlide(Number(btn.dataset.index));
+      startSliderAutoPlay();
+    });
   });
+
+  const prevBtn = document.getElementById('hero-prev-btn');
+  const nextBtn = document.getElementById('hero-next-btn');
+  const hasMultiple = slides.length > 1;
+  prevBtn?.classList.toggle('md:hidden', !hasMultiple);
+  nextBtn?.classList.toggle('md:hidden', !hasMultiple);
+
+  if (!heroControlsBound) {
+    heroControlsBound = true;
+    prevBtn?.addEventListener('click', () => {
+      goToSlide(currentSlide - 1);
+      startSliderAutoPlay();
+    });
+    nextBtn?.addEventListener('click', () => {
+      goToSlide(currentSlide + 1);
+      startSliderAutoPlay();
+    });
+
+    const heroEl = document.getElementById('hero');
+    let touchStartX = 0;
+    let touchStartY = 0;
+    heroEl?.addEventListener(
+      'touchstart',
+      (e) => {
+        if (!e.touches?.length) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      },
+      { passive: true }
+    );
+    heroEl?.addEventListener(
+      'touchend',
+      (e) => {
+        if (!e.changedTouches?.length) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+          goToSlide(dx < 0 ? currentSlide + 1 : currentSlide - 1);
+          startSliderAutoPlay();
+        }
+      },
+      { passive: true }
+    );
+  }
 
   startSliderAutoPlay();
 }

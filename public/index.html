@@ -204,10 +204,28 @@
   </header>
 
   <!-- HERO BANNER IMAGE SLIDER -->
-  <section id="hero" class="relative w-full h-[340px] sm:h-[460px] lg:h-[560px] overflow-hidden bg-slate-900">
+  <section id="hero" class="relative w-full h-[340px] sm:h-[460px] lg:h-[560px] overflow-hidden bg-slate-900 touch-pan-y">
     <div id="hero-slides-container" class="relative w-full h-full">
       <!-- Slides injected dynamically by app.js -->
     </div>
+
+    <!-- Desktop Prev / Next Arrows -->
+    <button
+      id="hero-prev-btn"
+      type="button"
+      aria-label="Previous slide"
+      class="hidden md:flex items-center justify-center absolute left-4 lg:left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-950/45 hover:bg-slate-950/75 text-white border border-white/25 backdrop-blur-md shadow-lg transition"
+    >
+      <i data-lucide="chevron-left" class="w-5 h-5"></i>
+    </button>
+    <button
+      id="hero-next-btn"
+      type="button"
+      aria-label="Next slide"
+      class="hidden md:flex items-center justify-center absolute right-4 lg:right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-slate-950/45 hover:bg-slate-950/75 text-white border border-white/25 backdrop-blur-md shadow-lg transition"
+    >
+      <i data-lucide="chevron-right" class="w-5 h-5"></i>
+    </button>
 
     <!-- Dots Indicator -->
     <div id="slider-dots" class="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2.5"></div>
