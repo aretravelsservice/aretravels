@@ -1,8 +1,10 @@
 node_modules/
 .env
-server/.env
-server/firebase-service-account.json
-server/*firebase-adminsdk*.json
-server/uploads/
+server/
 .DS_Store
 Thumbs.db
+ARE Travels_ Your Journey Begins with Trust.png
+aretravels logo.jpeg
+WhatsApp Image 2026-12-15 at 5.42.05 PM.jpeg
+WhatsApp Image 2026-12-15 at 6.30.33 PM.jpeg
+public/icon.svg
