@@ -161,29 +161,35 @@ function renderAnnouncements() {
   grid.innerHTML = cards
     .map(
       (c) => `
-      <div class="light-card rounded-2xl p-5 border-t-4 border-t-red-600 flex flex-col justify-between gap-3.5 hover:-translate-y-0.5 transition">
-        <div class="space-y-2">
+      <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-sky-950 text-white border border-amber-400/30 shadow-xl shadow-slate-900/15 flex flex-col justify-between hover:-translate-y-1 transition-all duration-300">
+        <div class="absolute -right-8 -top-8 w-28 h-28 rounded-full bg-amber-400/15 blur-2xl pointer-events-none"></div>
+        <div class="p-5 sm:p-6 space-y-3 relative z-10">
           <div class="flex items-center justify-between gap-2">
-            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-red-50 text-red-700 border border-red-200">
-              <span class="w-1.5 h-1.5 rounded-full bg-red-600 animate-pulse"></span>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-sm">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping"></span>
               ${escapeHtml(c.badge || 'UPDATE')}
             </span>
-            ${
-              c.createdAt
-                ? `<span class="text-[11px] text-slate-400 font-medium">${new Date(c.createdAt).toLocaleDateString()}</span>`
-                : ''
-            }
+            <div class="flex items-center gap-2">
+              ${
+                c.createdAt
+                  ? `<span class="text-[11px] text-slate-400 font-medium">${new Date(c.createdAt).toLocaleDateString()}</span>`
+                  : ''
+              }
+              <span class="w-7 h-7 rounded-lg bg-white/10 border border-white/15 flex items-center justify-center text-amber-300">
+                <i data-lucide="megaphone" class="w-3.5 h-3.5"></i>
+              </span>
+            </div>
           </div>
-          <h3 class="font-display font-bold text-lg text-slate-900 leading-snug">${escapeHtml(c.title)}</h3>
-          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">${escapeHtml(c.message)}</p>
+          <h3 class="font-display font-extrabold text-lg sm:text-xl text-white leading-snug tracking-tight">${escapeHtml(c.title)}</h3>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">${escapeHtml(c.message)}</p>
         </div>
-        <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div class="px-5 py-3.5 bg-white/5 border-t border-white/10 flex items-center justify-between gap-3 relative z-10">
           <a href="${escapeHtml(waLink(`Hello ARE Travels, I want to know more about: ${c.title}`))}" target="_blank" rel="noopener"
-            class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 transition">
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-bold shadow-md shadow-emerald-950/30 transition">
             <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
             Enquire on WhatsApp
           </a>
-          <a href="#enquiry" class="text-xs font-semibold text-sky-700 hover:text-sky-800 transition">
+          <a href="#enquiry" class="text-xs font-bold text-amber-300 hover:text-amber-200 transition">
             Book Now &rarr;
           </a>
         </div>
