@@ -1,0 +1,17 @@
+{
+  "name": "ARE Travels Admin App",
+  "short_name": "ARE Admin",
+  "description": "Manage ARE Travels Website, Hero Slider, Services & Enquiries",
+  "start_url": "/admin",
+  "display": "standalone",
+  "background_color": "#F8FAFC",
+  "theme_color": "#FFFFFF",
+  "icons": [
+    {
+      "src": "/logo.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

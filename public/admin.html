@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>ARE Travels — Admin App &amp; Panel</title>
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/jpeg" href="/logo.jpeg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body class="bg-slate-50 text-slate-900 min-h-screen">
+    <!-- LOGIN VIEW -->
+    <div id="login-view" class="min-h-screen flex items-center justify-center px-4 py-10">
+      <div class="w-full max-w-md light-card rounded-2xl p-7 sm:p-8 space-y-6">
+        <div class="text-center space-y-2">
+          <img src="/logo.jpeg" alt="ARE Travels" class="w-14 h-14 mx-auto rounded-2xl shadow-md object-cover" />
+          <h1 class="font-display text-2xl font-extrabold brand-gradient-text">ARE TRAVELS ADMIN</h1>
+          <p class="text-xs text-slate-500">Authorized personnel only. Sign in to continue.</p>
+        </div>
+
+        <form id="login-form" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Admin Email</label>
+            <input
+              id="login-email"
+              type="email"
+              required
+              placeholder="Enter admin email"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:border-sky-600 focus:bg-white focus:outline-none text-sm text-slate-900"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password</label>
+            <input
+              id="login-password"
+              type="password"
+              required
+              placeholder="Enter admin password"
+              class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 focus:border-sky-600 focus:bg-white focus:outline-none text-sm text-slate-900"
+            />
+          </div>
+          <div id="login-error" class="hidden text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5 font-medium"></div>
+          <button
+            type="submit"
+            class="w-full py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-500 hover:from-red-500 hover:to-red-400 text-white font-bold text-sm shadow-lg shadow-red-600/20 transition"
+          >
+            Login with Email
+          </button>
+        </form>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-slate-200"></div>
+          <span class="shrink mx-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">or</span>
+          <div class="flex-grow border-t border-slate-200"></div>
+        </div>
+
+        <button
+          id="google-login-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 font-bold text-sm shadow-sm flex items-center justify-center gap-2.5 transition"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+            <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="text-center pt-2 border-t border-slate-200 flex items-center justify-between text-xs text-slate-500">
+          <a href="/" class="hover:text-red-600 font-medium transition">&larr; Back to Website</a>
+          <span class="text-emerald-700 font-semibold">Secured Admin Portal</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard-view" class="hidden min-h-screen flex flex-col">
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-40 light-glass border-b border-slate-200 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5">
+            <img src="/logo.jpeg" alt="Logo" class="w-9 h-9 rounded-xl shadow-sm object-cover" />
+            <div>
+              <div class="font-display font-bold text-base sm:text-lg brand-gradient-text leading-tight">ARE Admin</div>
+              <div class="text-[10px] text-sky-700 font-semibold uppercase tracking-wider">Website &amp; App Control</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3">
+            <button
+              id="install-pwa-btn"
+              class="hidden px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold items-center gap-1.5 hover:bg-sky-100 transition"
+            >
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              Install App
+            </button>
+            <a
+              href="/"
+              target="_blank"
+              class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-700 hover:border-sky-400 text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Live Site</span>
+            </a>
+            <button
+              id="logout-btn"
+              class="px-3 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 text-xs font-semibold flex items-center gap-1.5 transition"
+            >
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              <span class="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Admin Tabs -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center gap-2 overflow-x-auto pb-3 pt-1">
+          <button class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition" data-tab="enquiries">
+            Enquiries (<span id="count-enquiries">0</span>)
+          </button>
+          <button class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition" data-tab="slides">
+            Hero Slider (<span id="count-slides">0</span>)
+          </button>
+          <button class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition" data-tab="services">
+            Services (<span id="count-services">0</span>)
+          </button>
+          <button class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition" data-tab="checklists">
+            Checklists (<span id="count-checklists">0</span>)
+          </button>
+          <button class="admin-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition" data-tab="settings">
+            Site Settings
+          </button>
+        </div>
+      </header>
+
+      <!-- Toast Notification -->
+      <div id="admin-toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl text-sm font-semibold shadow-xl"></div>
+
+      <!-- Main Content -->
+      <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <!-- TAB: ENQUIRIES -->
+        <section id="tab-enquiries" class="tab-panel space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-display text-xl sm:text-2xl font-bold text-slate-900">Customer Enquiries</h2>
+              <p class="text-xs sm:text-sm text-slate-600">Website form se aane wali sabhi enquiries yahan dikhengi.</p>
+            </div>
+            <button id="refresh-data-btn" class="self-start px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs font-semibold text-slate-700 hover:border-sky-400 flex items-center gap-2 shadow-sm">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Refresh
+            </button>
+          </div>
+          <div id="enquiries-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- TAB: HERO SLIDER -->
+        <section id="tab-slides" class="tab-panel hidden space-y-6">
+          <div class="light-card rounded-2xl p-5 sm:p-6">
+            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 mb-4">Add New Hero Banner Slide</h2>
+            <form id="slide-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Slide Title *</label>
+                <input id="slide-title" type="text" required placeholder="e.g. Summer Flight Deals" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Top Badge</label>
+                <input id="slide-badge" type="text" placeholder="e.g. LIMITED OFFER" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Subtitle / Description</label>
+                <input id="slide-subtitle" type="text" placeholder="Short description for banner..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Upload Banner Image (from Phone/PC)</label>
+                <input id="slide-file" type="file" accept="image/*" class="w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-sky-50 file:text-sky-700 file:font-semibold hover:file:bg-sky-100" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Or Image URL *</label>
+                <input id="slide-image-url" type="text" required placeholder="https://... or auto-filled on upload" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Button Text</label>
+                <input id="slide-cta" type="text" value="Enquire Now" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Display Order (Number)</label>
+                <input id="slide-order" type="number" min="1" step="1" placeholder="e.g. 1, 2, 3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2 flex items-end">
+                <button type="submit" class="w-full py-2.5 px-5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-sm shadow-md">
+                  + Add Slide to Website
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="slides-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB: SERVICES -->
+        <section id="tab-services" class="tab-panel hidden space-y-6">
+          <div class="light-card rounded-2xl p-5 sm:p-6">
+            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 mb-4" id="service-form-heading">Add New Service</h2>
+            <form id="service-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <input type="hidden" id="srv-edit-id" />
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Service Title *</label>
+                <input id="srv-title" type="text" required placeholder="e.g. Umrah Package" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Subtitle</label>
+                <input id="srv-subtitle" type="text" placeholder="e.g. All Inclusive" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+                <select id="srv-category" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none">
+                  <option value="Travel & Ticketing">Travel &amp; Ticketing</option>
+                  <option value="Visa & Passport">Visa &amp; Passport</option>
+                  <option value="Career & Docs">Career &amp; Docs</option>
+                  <option value="Citizen & Utility">Citizen &amp; Utility</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Badge (Optional)</label>
+                <input id="srv-badge" type="text" placeholder="e.g. NEW, POPULAR" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Icon</label>
+                <select id="srv-icon" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none">
+                  <option value="Plane">Plane (Flight)</option>
+                  <option value="Train">Train</option>
+                  <option value="Building2">Hotel / Building</option>
+                  <option value="Globe">Globe (Visa)</option>
+                  <option value="BookOpen">Passport</option>
+                  <option value="Landmark">Embassy</option>
+                  <option value="Stamp">Apostille / Stamp</option>
+                  <option value="ShieldCheck">PCC / Shield</option>
+                  <option value="Fingerprint">Biometrics</option>
+                  <option value="FileText">CV / Document</option>
+                  <option value="Briefcase">Career / Resume</option>
+                  <option value="CreditCard">Aadhaar / PAN</option>
+                  <option value="Zap">Bill / Recharge</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Display Order (Number)</label>
+                <input id="srv-order" type="number" min="1" step="1" placeholder="e.g. 1, 2, 3" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Description</label>
+                <input id="srv-desc" type="text" placeholder="Short details about this service..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div class="sm:col-span-2 lg:col-span-3 flex gap-3">
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-sm shadow-md">
+                  Save Service
+                </button>
+                <button type="button" id="srv-cancel-edit" class="hidden px-5 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-sm font-semibold">
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div id="admin-services-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- TAB: CHECKLISTS -->
+        <section id="tab-checklists" class="tab-panel hidden space-y-6">
+          <div class="light-card rounded-2xl p-5 sm:p-6">
+            <h2 class="font-display text-lg sm:text-xl font-bold text-slate-900 mb-4">Add Document Checklist</h2>
+            <form id="checklist-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Checklist Title *</label>
+                <input id="chk-title" type="text" required placeholder="e.g. Work Visa Documents" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Required Documents (one per line) *</label>
+                <textarea id="chk-items" rows="4" required placeholder="Original Passport&#10;Aadhaar Card&#10;2 Photos" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none"></textarea>
+              </div>
+              <button type="submit" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-sm shadow-md">
+                + Add Checklist
+              </button>
+            </form>
+          </div>
+
+          <div id="admin-checklists-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </section>
+
+        <!-- TAB: SETTINGS -->
+        <section id="tab-settings" class="tab-panel hidden">
+          <div class="light-card rounded-2xl p-5 sm:p-8 max-w-3xl">
+            <h2 class="font-display text-xl font-bold text-slate-900 mb-1">Website &amp; Contact Settings</h2>
+            <p class="text-xs sm:text-sm text-slate-600 mb-6">Yahan se aap website ka naam, offer bar, phone number, email aur password update kar sakte hain.</p>
+
+            <form id="settings-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Brand Name</label>
+                <input id="set-brand" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Tagline</label>
+                <input id="set-tagline" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Sub-Tagline</label>
+                <input id="set-subtagline" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Top Announcement Ticker Text</label>
+                <input id="set-announcement" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Mobile Number</label>
+                <input id="set-phone" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">WhatsApp Number (with 91)</label>
+                <input id="set-whatsapp" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Landline Number</label>
+                <input id="set-landline" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Email Address</label>
+                <input id="set-email" type="email" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Office Address</label>
+                <input id="set-address" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm text-slate-900" />
+              </div>
+              <div class="sm:col-span-2 pt-2">
+                <button type="submit" class="px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-red-500 text-white font-bold text-sm shadow-md">
+                  Save All Settings
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- PREMIUM SECURITY / FUNNY ERROR POPUP -->
+    <div id="security-popup" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+      <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-rose-100 overflow-hidden transform transition-all">
+        <div class="bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 px-6 py-5 text-white text-center relative">
+          <div id="sec-popup-emoji" class="w-14 h-14 mx-auto rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-3xl shadow-lg mb-2.5">
+            🔐
+          </div>
+          <span id="sec-popup-tag" class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-extrabold tracking-widest uppercase bg-black/25 text-amber-200 mb-1">
+            Authorized Access Only
+          </span>
+          <h3 id="sec-popup-title" class="font-display text-xl font-extrabold tracking-tight">
+            Access Allowed Nahi Hai
+          </h3>
+        </div>
+        <div class="p-6 text-center space-y-4">
+          <p id="sec-popup-msg" class="text-sm text-slate-600 leading-relaxed font-medium">
+            Yeh account ARE Travels Admin Panel ke liye registered nahi hai. Kripya authorized admin email se hi login karein.
+          </p>
+          <button
+            id="sec-popup-close"
+            type="button"
+            class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow-md transition"
+          >
+            Theek Hai, Samajh Gaya 👍
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/js/admin.js"></script>
+  </body>
+</html>
