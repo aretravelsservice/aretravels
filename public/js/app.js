@@ -82,20 +82,59 @@ function waLink(message = '') {
   return `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
 }
 
-async function initSite() {
+const SITE_CACHE_KEY = 'are_travels_site_cache_v1';
+const SITE_CACHE_TTL_MS = 15 * 60 * 1000; // 15 minutes
+
+function readSiteCache(allowExpired = false) {
   try {
-    const res = await fetch('/api/site');
-    siteData = await res.json();
-    renderAnnouncements();
-    applyTranslations();
-    renderSlider();
-    renderServices();
-    renderChecklists();
-    populateEnquiryServices();
-    initScrollReveal();
-    if (window.lucide) window.lucide.createIcons();
+    const raw = localStorage.getItem(SITE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.data || !parsed.ts) return null;
+    if (!allowExpired && Date.now() - parsed.ts > SITE_CACHE_TTL_MS) return null;
+    return parsed.data;
+  } catch {
+    return null;
+  }
+}
+
+function writeSiteCache(data) {
+  try {
+    localStorage.setItem(SITE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data }));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+function applySiteData(data) {
+  siteData = data;
+  renderAnnouncements();
+  applyTranslations();
+  renderSlider();
+  renderServices();
+  renderChecklists();
+  populateEnquiryServices();
+  initScrollReveal();
+  if (window.lucide) window.lucide.createIcons();
+}
+
+async function initSite() {
+  const cached = readSiteCache(false);
+  if (cached) {
+    applySiteData(cached);
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/site', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const freshData = await res.json();
+    writeSiteCache(freshData);
+    applySiteData(freshData);
   } catch (err) {
     console.error('Failed to load site data:', err);
+    const stale = readSiteCache(true);
+    if (stale) applySiteData(stale);
   }
 }
 
