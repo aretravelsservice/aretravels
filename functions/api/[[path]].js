@@ -516,10 +516,12 @@ export async function onRequest(context) {
           }
         });
         if (!dlRes.ok) {
-          return json({ error: 'Failed to fetch document from storage' }, 500);
+          const errText = await dlRes.text().catch(() => '');
+          return json({ error: `Failed to fetch document (${dlRes.status}): ${errText}` }, 500);
         }
+        const fileBytes = await dlRes.arrayBuffer();
         const safeDownloadName = String(enquiry.docName || 'document').replace(/[^a-zA-Z0-9._-]/g, '_');
-        return new Response(dlRes.body, {
+        return new Response(fileBytes, {
           status: 200,
           headers: {
             'Content-Type': enquiry.docMime || 'application/octet-stream',
