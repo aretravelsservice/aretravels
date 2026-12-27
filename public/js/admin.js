@@ -1219,12 +1219,17 @@ function renderTracking() {
       const remark = card?.querySelector('.trk-card-remark')?.value.trim();
       withButtonLoading(btn, 'Saving...', async () => {
         try {
-          await api(`/api/admin/tracking/${encodeURIComponent(id)}`, {
+          const res = await api(`/api/admin/tracking/${encodeURIComponent(id)}`, {
             method: 'PUT',
             body: JSON.stringify({ status, remark })
           });
+          if (res.tracking && Array.isArray(adminData.tracking)) {
+            const idx = adminData.tracking.findIndex((item) => item.id === id);
+            if (idx !== -1) adminData.tracking[idx] = res.tracking;
+          }
           showToast('Tracking status updated!');
-          await loadAdminData();
+          renderTracking();
+          renderCounts();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -1237,9 +1242,12 @@ function renderTracking() {
       if (!confirm('Delete this tracking record?')) return;
       withButtonLoading(btn, 'Deleting...', async () => {
         try {
-          await api(`/api/admin/tracking/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+          const delId = btn.dataset.id;
+          await api(`/api/admin/tracking/${encodeURIComponent(delId)}`, { method: 'DELETE' });
+          adminData.tracking = (adminData.tracking || []).filter((item) => item.id !== delId);
           showToast('Tracking record deleted');
-          await loadAdminData();
+          renderTracking();
+          renderCounts();
         } catch (err) {
           showToast(err.message, true);
         }
@@ -1297,8 +1305,12 @@ document.addEventListener('DOMContentLoaded', () => {
         e.target.reset();
         setTrackingServiceField('');
         document.getElementById('trk-enquiry-id').value = '';
+        if (res.tracking) {
+          adminData.tracking = [res.tracking, ...(adminData.tracking || [])];
+        }
         showToast(`Tracking ID ${res.tracking?.trackingId || ''} created!`);
-        await loadAdminData();
+        renderTracking();
+        renderCounts();
       } catch (err) {
         showToast(err.message, true);
       }

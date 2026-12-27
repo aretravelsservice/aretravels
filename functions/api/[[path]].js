@@ -1,4 +1,4 @@
-import { isFirebaseConfigured, readDb, writeDb } from '../_lib/firebase.js';
+import { isFirebaseConfigured, readDb, writeDb, readTrackingOnly, writeTrackingOnly } from '../_lib/firebase.js';
 import { getFirebaseProjectId, verifyFirebaseIdToken } from '../_lib/auth.js';
 
 const CORS_HEADERS = {
@@ -225,8 +225,8 @@ export async function onRequest(context) {
       if (!cleanId || cleanPhone.length < 10) {
         return json({ error: 'Valid Tracking ID and 10-digit Mobile Number are required' }, 400);
       }
-      const db = await readDb(env);
-      const record = (db.tracking || []).find(
+      const list = await readTrackingOnly(env);
+      const record = list.find(
         (item) =>
           String(item.trackingId || '').toUpperCase() === cleanId &&
           normalizePhone10(item.phone) === cleanPhone
@@ -258,6 +258,69 @@ export async function onRequest(context) {
       const authResult = await requireAdminAuth(request, env);
       if (!authResult.ok) {
         return json({ error: authResult.error }, authResult.status);
+      }
+
+      // --- FAST TRACKING CRUD (touches only the tracking Firestore doc) ---
+      if (method === 'POST' && apiPath === '/admin/tracking') {
+        const body = await request.json().catch(() => ({}));
+        const { customerName, phone, service, status = 'Received', remark = '', enquiryId = '' } = body;
+        if (!customerName || !phone || !service) {
+          return json({ error: 'Customer name, phone, and service are required' }, 400);
+        }
+        const list = await readTrackingOnly(env);
+        const now = new Date().toISOString();
+        const record = {
+          id: `trk-${Date.now()}`,
+          trackingId: generateTrackingId(list),
+          customerName: String(customerName).trim(),
+          phone: String(phone).trim(),
+          service: String(service).trim(),
+          status: String(status).trim() || 'Received',
+          remark: String(remark || '').trim(),
+          enquiryId: String(enquiryId || '').trim(),
+          history: [{ status: String(status).trim() || 'Received', remark: String(remark || '').trim(), at: now }],
+          createdAt: now,
+          updatedAt: now
+        };
+        const updatedList = [record, ...list];
+        await writeTrackingOnly(env, updatedList);
+        return json({ ok: true, tracking: record }, 201);
+      }
+
+      const fastTrackingMatch = apiPath.match(/^\/admin\/tracking\/([^/]+)$/);
+      if (fastTrackingMatch) {
+        const id = decodeURIComponent(fastTrackingMatch[1]);
+        const list = await readTrackingOnly(env);
+        if (method === 'PUT') {
+          const idx = list.findIndex((t) => t.id === id);
+          if (idx === -1) return json({ error: 'Tracking record not found' }, 404);
+          const body = await request.json().catch(() => ({}));
+          const prev = list[idx];
+          const nextStatus = body.status !== undefined ? String(body.status).trim() : prev.status;
+          const nextRemark = body.remark !== undefined ? String(body.remark).trim() : prev.remark;
+          const now = new Date().toISOString();
+          const history = Array.isArray(prev.history) ? [...prev.history] : [];
+          if (nextStatus !== prev.status || nextRemark !== prev.remark) {
+            history.unshift({ status: nextStatus, remark: nextRemark, at: now });
+          }
+          list[idx] = {
+            ...prev,
+            customerName: body.customerName !== undefined ? String(body.customerName).trim() : prev.customerName,
+            phone: body.phone !== undefined ? String(body.phone).trim() : prev.phone,
+            service: body.service !== undefined ? String(body.service).trim() : prev.service,
+            status: nextStatus,
+            remark: nextRemark,
+            history,
+            updatedAt: now,
+            id
+          };
+          await writeTrackingOnly(env, list);
+          return json({ ok: true, tracking: list[idx] });
+        }
+        if (method === 'DELETE') {
+          await writeTrackingOnly(env, list.filter((t) => t.id !== id));
+          return json({ ok: true });
+        }
       }
 
       const db = await readDb(env);
@@ -610,71 +673,6 @@ export async function onRequest(context) {
             }
           }
           db.enquiries = db.enquiries.filter((e) => e.id !== id);
-          await writeDb(env, db);
-          return json({ ok: true });
-        }
-      }
-
-      // --- TRACKING CRUD ---
-      if (method === 'POST' && apiPath === '/admin/tracking') {
-        const body = await request.json().catch(() => ({}));
-        const { customerName, phone, service, status = 'Received', remark = '', enquiryId = '' } = body;
-        if (!customerName || !phone || !service) {
-          return json({ error: 'Customer name, phone, and service are required' }, 400);
-        }
-        const list = db.tracking || [];
-        const now = new Date().toISOString();
-        const record = {
-          id: `trk-${Date.now()}`,
-          trackingId: generateTrackingId(list),
-          customerName: String(customerName).trim(),
-          phone: String(phone).trim(),
-          service: String(service).trim(),
-          status: String(status).trim() || 'Received',
-          remark: String(remark || '').trim(),
-          enquiryId: String(enquiryId || '').trim(),
-          history: [{ status: String(status).trim() || 'Received', remark: String(remark || '').trim(), at: now }],
-          createdAt: now,
-          updatedAt: now
-        };
-        db.tracking = [record, ...list];
-        await writeDb(env, db);
-        return json({ ok: true, tracking: record }, 201);
-      }
-
-      const trackingMatch = apiPath.match(/^\/admin\/tracking\/([^/]+)$/);
-      if (trackingMatch) {
-        const id = decodeURIComponent(trackingMatch[1]);
-        const list = db.tracking || [];
-        if (method === 'PUT') {
-          const idx = list.findIndex((t) => t.id === id);
-          if (idx === -1) return json({ error: 'Tracking record not found' }, 404);
-          const body = await request.json().catch(() => ({}));
-          const prev = list[idx];
-          const nextStatus = body.status !== undefined ? String(body.status).trim() : prev.status;
-          const nextRemark = body.remark !== undefined ? String(body.remark).trim() : prev.remark;
-          const now = new Date().toISOString();
-          const history = Array.isArray(prev.history) ? [...prev.history] : [];
-          if (nextStatus !== prev.status || nextRemark !== prev.remark) {
-            history.unshift({ status: nextStatus, remark: nextRemark, at: now });
-          }
-          list[idx] = {
-            ...prev,
-            customerName: body.customerName !== undefined ? String(body.customerName).trim() : prev.customerName,
-            phone: body.phone !== undefined ? String(body.phone).trim() : prev.phone,
-            service: body.service !== undefined ? String(body.service).trim() : prev.service,
-            status: nextStatus,
-            remark: nextRemark,
-            history,
-            updatedAt: now,
-            id
-          };
-          db.tracking = list;
-          await writeDb(env, db);
-          return json({ ok: true, tracking: list[idx] });
-        }
-        if (method === 'DELETE') {
-          db.tracking = list.filter((t) => t.id !== id);
           await writeDb(env, db);
           return json({ ok: true });
         }

@@ -224,3 +224,24 @@ export async function writeDb(env, data) {
     setDoc(sa, token, collection, 'tracking', { items: data.tracking || [] })
   ]);
 }
+
+export async function readTrackingOnly(env) {
+  const sa = parseServiceAccount(env);
+  if (!sa) {
+    throw new Error('Firebase credentials not configured in Cloudflare Environment Variables.');
+  }
+  const collection = env.FIRESTORE_COLLECTION || 'are_travels';
+  const token = await getAccessToken(sa);
+  const trackingDoc = await getDoc(sa, token, collection, 'tracking');
+  return trackingDoc?.items || [];
+}
+
+export async function writeTrackingOnly(env, items) {
+  const sa = parseServiceAccount(env);
+  if (!sa) {
+    throw new Error('Firebase credentials not configured in Cloudflare Environment Variables.');
+  }
+  const collection = env.FIRESTORE_COLLECTION || 'are_travels';
+  const token = await getAccessToken(sa);
+  await setDoc(sa, token, collection, 'tracking', { items: items || [] });
+}
