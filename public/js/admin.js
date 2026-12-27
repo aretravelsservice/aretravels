@@ -1137,7 +1137,7 @@ function renderTracking() {
     .map((t) => {
       const clean10 = String(t.phone || '').replace(/\D/g, '').slice(-10);
       const trackUrl = `${origin}/?track=${encodeURIComponent(t.trackingId)}#track`;
-      const waMsg = `Namaste ${t.customerName},\nAapki *${t.service}* ka Tracking ID hai: *${t.trackingId}*\nCurrent Status: *${t.status}*${t.remark ? `\nNote: ${t.remark}` : ''}\n\nLive status check karne ke liye link open karein:\n${trackUrl}`;
+      const waMsg = `Hello ${t.customerName},\nYour Tracking ID for *${t.service}* is: *${t.trackingId}*\nCurrent Status: *${t.status}*${t.remark ? `\nNote: ${t.remark}` : ''}\n\nCheck live status here:\n${trackUrl}`;
       return `
       <div class="light-card rounded-2xl p-5 space-y-3" data-trk-card="${escapeHtml(t.id)}">
         <div class="flex items-start justify-between gap-2">
