@@ -1195,6 +1195,11 @@ function renderTracking() {
           </select>
         </div>
 
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" class="trk-card-name px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" value="${escapeHtml(t.customerName)}" placeholder="Customer Name" />
+          <input type="tel" class="trk-card-phone px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-300 text-xs font-semibold text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" value="${escapeHtml(t.phone)}" placeholder="Mobile Number" />
+        </div>
+
         <div class="flex items-center gap-2">
           <input type="text" class="trk-card-remark flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" value="${escapeHtml(t.remark || '')}" placeholder="Update remark/note..." data-id="${escapeHtml(t.id)}" />
           <button type="button" class="trk-save-btn px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0" data-id="${escapeHtml(t.id)}">Save</button>
@@ -1215,13 +1220,19 @@ function renderTracking() {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
       const card = list.querySelector(`[data-trk-card="${id}"]`);
+      const customerName = card?.querySelector('.trk-card-name')?.value.trim();
+      const phone = card?.querySelector('.trk-card-phone')?.value.trim();
       const status = card?.querySelector('.trk-card-status')?.value;
       const remark = card?.querySelector('.trk-card-remark')?.value.trim();
+      if (!customerName || !phone) {
+        showToast('Customer name and mobile number are required', true);
+        return;
+      }
       withButtonLoading(btn, 'Saving...', async () => {
         try {
           const res = await api(`/api/admin/tracking/${encodeURIComponent(id)}`, {
             method: 'PUT',
-            body: JSON.stringify({ status, remark })
+            body: JSON.stringify({ customerName, phone, status, remark })
           });
           if (res.tracking && Array.isArray(adminData.tracking)) {
             const idx = adminData.tracking.findIndex((item) => item.id === id);
