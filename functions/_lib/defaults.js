@@ -232,5 +232,6 @@ export const DEFAULT_DB = {
       ]
     }
   ],
-  enquiries: []
+  enquiries: [],
+  tracking: []
 };

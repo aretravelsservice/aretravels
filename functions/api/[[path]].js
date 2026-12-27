@@ -22,6 +22,21 @@ function sanitizeSettings(settings) {
   return rest;
 }
 
+function normalizePhone10(phone = '') {
+  return String(phone).replace(/\D/g, '').slice(-10);
+}
+
+function generateTrackingId(existing = []) {
+  const year = new Date().getFullYear();
+  const used = new Set(existing.map((t) => String(t.trackingId || '').toUpperCase()));
+  for (let i = 0; i < 20; i++) {
+    const num = 10000 + Math.floor(Math.random() * 90000);
+    const candidate = `ARETRV-${year}-${num}`;
+    if (!used.has(candidate)) return candidate;
+  }
+  return `ARETRV-${year}-${String(Date.now()).slice(-5)}`;
+}
+
 async function requireAdminAuth(request, env) {
   const auth = request.headers.get('Authorization') || '';
   const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
@@ -202,6 +217,38 @@ export async function onRequest(context) {
       return json({ ok: true, enquiry }, 201);
     }
 
+    // POST /api/track (Public — requires matching Tracking ID + Registered Mobile Number)
+    if (method === 'POST' && apiPath === '/track') {
+      const { trackingId, phone } = await request.json().catch(() => ({}));
+      const cleanId = String(trackingId || '').trim().toUpperCase();
+      const cleanPhone = normalizePhone10(phone);
+      if (!cleanId || cleanPhone.length < 10) {
+        return json({ error: 'Valid Tracking ID and 10-digit Mobile Number are required' }, 400);
+      }
+      const db = await readDb(env);
+      const record = (db.tracking || []).find(
+        (item) =>
+          String(item.trackingId || '').toUpperCase() === cleanId &&
+          normalizePhone10(item.phone) === cleanPhone
+      );
+      if (!record) {
+        return json({ error: 'No matching application found. Please check your Tracking ID and Mobile Number.' }, 404);
+      }
+      return json({
+        ok: true,
+        tracking: {
+          trackingId: record.trackingId,
+          customerName: record.customerName,
+          service: record.service,
+          status: record.status,
+          remark: record.remark || '',
+          history: record.history || [],
+          createdAt: record.createdAt,
+          updatedAt: record.updatedAt
+        }
+      });
+    }
+
     if (method === 'POST' && apiPath === '/admin/logout') {
       return json({ ok: true });
     }
@@ -224,6 +271,7 @@ export async function onRequest(context) {
           services: db.services,
           checklists: db.checklists,
           enquiries: db.enquiries,
+          tracking: db.tracking || [],
           announcements: db.announcements || { tickerText: '', cards: [] }
         });
       }
@@ -562,6 +610,71 @@ export async function onRequest(context) {
             }
           }
           db.enquiries = db.enquiries.filter((e) => e.id !== id);
+          await writeDb(env, db);
+          return json({ ok: true });
+        }
+      }
+
+      // --- TRACKING CRUD ---
+      if (method === 'POST' && apiPath === '/admin/tracking') {
+        const body = await request.json().catch(() => ({}));
+        const { customerName, phone, service, status = 'Received', remark = '', enquiryId = '' } = body;
+        if (!customerName || !phone || !service) {
+          return json({ error: 'Customer name, phone, and service are required' }, 400);
+        }
+        const list = db.tracking || [];
+        const now = new Date().toISOString();
+        const record = {
+          id: `trk-${Date.now()}`,
+          trackingId: generateTrackingId(list),
+          customerName: String(customerName).trim(),
+          phone: String(phone).trim(),
+          service: String(service).trim(),
+          status: String(status).trim() || 'Received',
+          remark: String(remark || '').trim(),
+          enquiryId: String(enquiryId || '').trim(),
+          history: [{ status: String(status).trim() || 'Received', remark: String(remark || '').trim(), at: now }],
+          createdAt: now,
+          updatedAt: now
+        };
+        db.tracking = [record, ...list];
+        await writeDb(env, db);
+        return json({ ok: true, tracking: record }, 201);
+      }
+
+      const trackingMatch = apiPath.match(/^\/admin\/tracking\/([^/]+)$/);
+      if (trackingMatch) {
+        const id = decodeURIComponent(trackingMatch[1]);
+        const list = db.tracking || [];
+        if (method === 'PUT') {
+          const idx = list.findIndex((t) => t.id === id);
+          if (idx === -1) return json({ error: 'Tracking record not found' }, 404);
+          const body = await request.json().catch(() => ({}));
+          const prev = list[idx];
+          const nextStatus = body.status !== undefined ? String(body.status).trim() : prev.status;
+          const nextRemark = body.remark !== undefined ? String(body.remark).trim() : prev.remark;
+          const now = new Date().toISOString();
+          const history = Array.isArray(prev.history) ? [...prev.history] : [];
+          if (nextStatus !== prev.status || nextRemark !== prev.remark) {
+            history.unshift({ status: nextStatus, remark: nextRemark, at: now });
+          }
+          list[idx] = {
+            ...prev,
+            customerName: body.customerName !== undefined ? String(body.customerName).trim() : prev.customerName,
+            phone: body.phone !== undefined ? String(body.phone).trim() : prev.phone,
+            service: body.service !== undefined ? String(body.service).trim() : prev.service,
+            status: nextStatus,
+            remark: nextRemark,
+            history,
+            updatedAt: now,
+            id
+          };
+          db.tracking = list;
+          await writeDb(env, db);
+          return json({ ok: true, tracking: list[idx] });
+        }
+        if (method === 'DELETE') {
+          db.tracking = list.filter((t) => t.id !== id);
           await writeDb(env, db);
           return json({ ok: true });
         }

@@ -6,6 +6,7 @@ window.ARE_I18N = {
       home: 'Home',
       services: 'Services',
       checklists: 'Document Checklist',
+      track: 'Track Status',
       contact: 'Contact & Enquiry',
       admin: 'Admin',
       adminMobile: 'Admin Panel / App',
@@ -55,6 +56,28 @@ window.ARE_I18N = {
       footerAdmin: 'Admin Login',
       subTagline: 'All Services Under One Roof • Fast & Trusted'
     },
+    track: {
+      badge: 'Live Application Tracker',
+      titlePrefix: 'Track Your',
+      titleHighlight: 'Service Status',
+      subtitle: 'Enter your official Tracking ID, registered mobile number, and captcha to check real-time progress.',
+      labelId: 'Tracking ID *',
+      labelPhone: 'Mobile Number *',
+      labelCaptcha: 'Security Captcha *',
+      submitBtn: 'Track Status',
+      lastUpdated: 'Last Updated:',
+      actionAlertTitle: 'Action Needed',
+      remarkLabel: 'Latest Update / Remark',
+      historyLabel: 'Status History',
+      captchaError: 'Incorrect captcha answer. Please try again.',
+      stages: {
+        Received: 'Received',
+        'In Process': 'In Process',
+        'Action Needed': 'Action Needed',
+        Ready: 'Ready',
+        Delivered: 'Delivered'
+      }
+    },
     slides: {
       'slide-1': {
         badge: 'PREMIUM TRAVEL PARTNER',
@@ -82,6 +105,7 @@ window.ARE_I18N = {
       home: 'Home',
       services: 'Services',
       checklists: 'Document Checklist',
+      track: 'Track Status',
       contact: 'Contact & Enquiry',
       admin: 'Admin',
       adminMobile: 'Admin Panel / App',
@@ -131,6 +155,28 @@ window.ARE_I18N = {
       footerAdmin: 'Admin Login',
       subTagline: 'Sab Kaam Ek Jagah • Fast & Trusted'
     },
+    track: {
+      badge: 'Live Application Tracker',
+      titlePrefix: 'Apni Service ka',
+      titleHighlight: 'Status Track Karein',
+      subtitle: 'Apna official Tracking ID, registered mobile number aur captcha daalkar live status dekhein.',
+      labelId: 'Tracking ID *',
+      labelPhone: 'Mobile Number *',
+      labelCaptcha: 'Security Captcha *',
+      submitBtn: 'Status Check Karein',
+      lastUpdated: 'Last Update:',
+      actionAlertTitle: 'Zaroori Action',
+      remarkLabel: 'Latest Update / Remark',
+      historyLabel: 'Status History',
+      captchaError: 'Captcha galat hai. Dobara sahi jawab likhein.',
+      stages: {
+        Received: 'Received',
+        'In Process': 'In Process',
+        'Action Needed': 'Action Needed',
+        Ready: 'Ready',
+        Delivered: 'Delivered'
+      }
+    },
     slides: {
       'slide-1': {
         badge: 'PREMIUM TRAVEL PARTNER',
@@ -158,6 +204,7 @@ window.ARE_I18N = {
       home: 'হোম',
       services: 'সার্ভিস',
       checklists: 'ডকুমেন্ট লিস্ট',
+      track: 'স্ট্যাটাস ট্র্যাক',
       contact: 'যোগাযোগ',
       admin: 'অ্যাডমিন',
       adminMobile: 'অ্যাডমিন প্যানেল / অ্যাপ',
@@ -206,6 +253,28 @@ window.ARE_I18N = {
       footerChecklists: 'চেকলিস্ট',
       footerAdmin: 'অ্যাডমিন লগইন',
       subTagline: 'সব কাজ এক জায়গায় • দ্রুত ও বিশ্বস্ত'
+    },
+    track: {
+      badge: 'লাইভ অ্যাপ্লিকেশন ট্র্যাকার',
+      titlePrefix: 'আপনার সার্ভিসের',
+      titleHighlight: 'স্ট্যাটাস ট্র্যাক করুন',
+      subtitle: 'আপনার অফিসিয়াল ট্র্যাকিং আইডি, মোবাইল নম্বর এবং ক্যাপচা দিয়ে লাইভ স্ট্যাটাস দেখুন।',
+      labelId: 'ট্র্যাকিং আইডি *',
+      labelPhone: 'মোবাইল নম্বর *',
+      labelCaptcha: 'সিকিউরিটি ক্যাপচা *',
+      submitBtn: 'স্ট্যাটাস দেখুন',
+      lastUpdated: 'শেষ আপডেট:',
+      actionAlertTitle: 'প্রয়োজনীয় পদক্ষেপ',
+      remarkLabel: 'সর্বশেষ আপডেট / নোট',
+      historyLabel: 'স্ট্যাটাস হিস্ট্রি',
+      captchaError: 'ক্যাপচা উত্তর ভুল হয়েছে। আবার চেষ্টা করুন।',
+      stages: {
+        Received: 'গৃহীত হয়েছে',
+        'In Process': 'প্রক্রিয়াধীন',
+        'Action Needed': 'পদক্ষেপ প্রয়োজন',
+        Ready: 'প্রস্তুত',
+        Delivered: 'সম্পন্ন'
+      }
     },
     slides: {
       'slide-1': {

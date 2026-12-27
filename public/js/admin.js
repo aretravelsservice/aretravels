@@ -123,6 +123,7 @@ async function loadAdminData() {
     showView(true);
     renderCounts();
     renderEnquiries();
+    renderTracking();
     renderSlides();
     renderServices();
     renderChecklists();
@@ -153,6 +154,7 @@ function switchTab(tab) {
 
 function renderCounts() {
   document.getElementById('count-enquiries').textContent = (adminData.enquiries || []).length;
+  document.getElementById('count-tracking').textContent = (adminData.tracking || []).length;
   document.getElementById('count-slides').textContent = (adminData.slides || []).length;
   document.getElementById('count-services').textContent = (adminData.services || []).length;
   document.getElementById('count-checklists').textContent = (adminData.checklists || []).length;
@@ -208,7 +210,8 @@ function renderEnquiries() {
 
         <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
           <div class="text-slate-500">${new Date(enq.createdAt).toLocaleString()}</div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="create-trk-from-enq-btn px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 font-semibold" data-id="${escapeHtml(enq.id)}" data-name="${escapeHtml(enq.name)}" data-phone="${escapeHtml(enq.phone)}" data-service="${escapeHtml(enq.service)}">Create Tracking</button>
             <a href="tel:${escapeHtml(enq.phone)}" class="px-3 py-1.5 rounded-lg bg-sky-50 border border-sky-200 text-sky-800 font-semibold">Call: ${escapeHtml(enq.phone)}</a>
             <a href="https://wa.me/91${escapeHtml(enq.phone.replace(/\D/g, '').slice(-10))}" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">WhatsApp</a>
             <button class="del-enq-btn px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold" data-id="${escapeHtml(enq.id)}">Delete</button>
@@ -217,6 +220,18 @@ function renderEnquiries() {
       </div>`
     )
     .join('');
+
+  list.querySelectorAll('.create-trk-from-enq-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.getElementById('trk-enquiry-id').value = btn.dataset.id || '';
+      document.getElementById('trk-name').value = btn.dataset.name || '';
+      document.getElementById('trk-phone').value = btn.dataset.phone || '';
+      document.getElementById('trk-service').value = btn.dataset.service || '';
+      switchTab('tracking');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Details filled! Click "+ Generate Tracking ID".');
+    });
+  });
 
   list.querySelectorAll('.enq-status-select').forEach((sel) => {
     sel.addEventListener('change', async () => {
@@ -1086,4 +1101,142 @@ document.addEventListener('DOMContentLoaded', () => {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+});
+
+let trkSearchQuery = '';
+
+function renderTracking() {
+  const datalist = document.getElementById('trk-services-datalist');
+  if (datalist) {
+    datalist.innerHTML = (adminData.services || [])
+      .map((s) => `<option value="${escapeHtml(s.title)}"></option>`)
+      .join('');
+  }
+
+  const list = document.getElementById('admin-tracking-list');
+  if (!list) return;
+  const all = adminData.tracking || [];
+  const q = trkSearchQuery.trim().toLowerCase();
+  const filtered = q
+    ? all.filter(
+        (t) =>
+          String(t.trackingId || '').toLowerCase().includes(q) ||
+          String(t.customerName || '').toLowerCase().includes(q) ||
+          String(t.phone || '').toLowerCase().includes(q) ||
+          String(t.service || '').toLowerCase().includes(q)
+      )
+    : all;
+
+  if (!filtered.length) {
+    list.innerHTML = `<div class="col-span-full light-card rounded-2xl p-8 text-center text-slate-500 text-sm">Koi tracking record nahi mila.</div>`;
+    return;
+  }
+
+  const origin = window.location.origin;
+  list.innerHTML = filtered
+    .map((t) => {
+      const clean10 = String(t.phone || '').replace(/\D/g, '').slice(-10);
+      const trackUrl = `${origin}/?track=${encodeURIComponent(t.trackingId)}#track`;
+      const waMsg = `Namaste ${t.customerName},\nAapki *${t.service}* ka Tracking ID hai: *${t.trackingId}*\nCurrent Status: *${t.status}*${t.remark ? `\nNote: ${t.remark}` : ''}\n\nLive status check karne ke liye link open karein:\n${trackUrl}`;
+      return `
+      <div class="light-card rounded-2xl p-5 space-y-3" data-trk-card="${escapeHtml(t.id)}">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block font-mono text-xs font-extrabold px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200">${escapeHtml(t.trackingId)}</span>
+            <div class="font-bold text-slate-900 text-base mt-1.5">${escapeHtml(t.customerName)}</div>
+            <div class="text-xs text-red-600 font-semibold">${escapeHtml(t.service)} • <span class="text-slate-600">${escapeHtml(t.phone)}</span></div>
+          </div>
+          <select class="trk-card-status px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800" data-id="${escapeHtml(t.id)}">
+            <option value="Received" ${t.status === 'Received' ? 'selected' : ''}>Received</option>
+            <option value="In Process" ${t.status === 'In Process' ? 'selected' : ''}>In Process</option>
+            <option value="Action Needed" ${t.status === 'Action Needed' ? 'selected' : ''}>Action Needed</option>
+            <option value="Ready" ${t.status === 'Ready' ? 'selected' : ''}>Ready</option>
+            <option value="Delivered" ${t.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+          </select>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="text" class="trk-card-remark flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs text-slate-900 focus:border-sky-600 focus:bg-white focus:outline-none" value="${escapeHtml(t.remark || '')}" placeholder="Update remark/note..." data-id="${escapeHtml(t.id)}" />
+          <button type="button" class="trk-save-btn px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0" data-id="${escapeHtml(t.id)}">Save</button>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+          <span class="text-slate-400">Updated: ${t.updatedAt ? new Date(t.updatedAt).toLocaleString() : ''}</span>
+          <div class="flex items-center gap-2">
+            <a href="https://wa.me/91${escapeHtml(clean10)}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold">Share on WhatsApp</a>
+            <button type="button" class="del-trk-btn px-2.5 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold" data-id="${escapeHtml(t.id)}">Delete</button>
+          </div>
+        </div>
+      </div>`;
+    })
+    .join('');
+
+  list.querySelectorAll('.trk-save-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const card = list.querySelector(`[data-trk-card="${id}"]`);
+      const status = card?.querySelector('.trk-card-status')?.value;
+      const remark = card?.querySelector('.trk-card-remark')?.value.trim();
+      withButtonLoading(btn, 'Saving...', async () => {
+        try {
+          await api(`/api/admin/tracking/${encodeURIComponent(id)}`, {
+            method: 'PUT',
+            body: JSON.stringify({ status, remark })
+          });
+          showToast('Tracking status updated!');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  });
+
+  list.querySelectorAll('.del-trk-btn').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      if (!confirm('Delete this tracking record?')) return;
+      withButtonLoading(btn, 'Deleting...', async () => {
+        try {
+          await api(`/api/admin/tracking/${encodeURIComponent(btn.dataset.id)}`, { method: 'DELETE' });
+          showToast('Tracking record deleted');
+          await loadAdminData();
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('trk-search')?.addEventListener('input', (e) => {
+    trkSearchQuery = e.target.value;
+    renderTracking();
+  });
+
+  document.getElementById('tracking-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const submitBtn = e.target.querySelector('button[type="submit"]');
+    withButtonLoading(submitBtn, 'Generating...', async () => {
+      try {
+        const res = await api('/api/admin/tracking', {
+          method: 'POST',
+          body: JSON.stringify({
+            customerName: document.getElementById('trk-name').value.trim(),
+            phone: document.getElementById('trk-phone').value.trim(),
+            service: document.getElementById('trk-service').value.trim(),
+            status: document.getElementById('trk-status').value,
+            remark: document.getElementById('trk-remark').value.trim(),
+            enquiryId: document.getElementById('trk-enquiry-id').value.trim()
+          })
+        });
+        e.target.reset();
+        document.getElementById('trk-enquiry-id').value = '';
+        showToast(`Tracking ID ${res.tracking?.trackingId || ''} created!`);
+        await loadAdminData();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+  });
 });

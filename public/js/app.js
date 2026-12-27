@@ -61,6 +61,7 @@ function setLanguage(lang) {
   renderSlider();
   renderServices();
   populateEnquiryServices();
+  if (lastTrackedRecord) renderTrackResult(lastTrackedRecord);
   initScrollReveal();
   if (window.lucide) window.lucide.createIcons();
 }
@@ -615,9 +616,168 @@ function initScrollReveal() {
   els.forEach((el) => observer.observe(el));
 }
 
+let trackCaptchaAnswer = 0;
+let lastTrackedRecord = null;
+
+function generateTrackCaptcha() {
+  const a = 2 + Math.floor(Math.random() * 8);
+  const b = 1 + Math.floor(Math.random() * 9);
+  trackCaptchaAnswer = a + b;
+  const txtEl = document.getElementById('track-captcha-text');
+  if (txtEl) txtEl.textContent = `${a} + ${b} = ?`;
+  const inpEl = document.getElementById('track-captcha-input');
+  if (inpEl) inpEl.value = '';
+}
+
+function renderTrackResult(rec) {
+  lastTrackedRecord = rec;
+  const resBox = document.getElementById('track-result');
+  if (!resBox) return;
+
+  const badgeColors = {
+    Received: 'bg-sky-100 text-sky-800 border border-sky-200',
+    'In Process': 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+    'Action Needed': 'bg-amber-100 text-amber-800 border border-amber-300',
+    Ready: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
+    Delivered: 'bg-slate-900 text-white border border-slate-900'
+  };
+
+  document.getElementById('track-res-id').textContent = rec.trackingId;
+  const badgeEl = document.getElementById('track-res-status-badge');
+  badgeEl.className = `px-2.5 py-0.5 rounded-full text-xs font-bold uppercase ${
+    badgeColors[rec.status] || badgeColors.Received
+  }`;
+  badgeEl.textContent = t(`track.stages.${rec.status}`, rec.status);
+
+  document.getElementById('track-res-name').textContent = rec.customerName || '';
+  document.getElementById('track-res-service').textContent = rec.service || '';
+  document.getElementById('track-res-updated').textContent = rec.updatedAt
+    ? new Date(rec.updatedAt).toLocaleString()
+    : '';
+
+  const actionAlert = document.getElementById('track-action-alert');
+  if (rec.status === 'Action Needed') {
+    document.getElementById('track-action-text').textContent =
+      rec.remark || 'Please contact our office or WhatsApp us to proceed.';
+    actionAlert.classList.remove('hidden');
+  } else {
+    actionAlert.classList.add('hidden');
+  }
+
+  const orderedStages = ['Received', 'In Process', 'Ready', 'Delivered'];
+  const stageIdxMap = {
+    Received: 0,
+    'In Process': 1,
+    'Action Needed': 1,
+    Ready: 2,
+    Delivered: 3
+  };
+  const currentIdx = stageIdxMap[rec.status] ?? 0;
+
+  document.getElementById('track-steps-bar').innerHTML = orderedStages
+    .map((stg, idx) => {
+      const done = idx <= currentIdx;
+      const isCurrent = idx === currentIdx;
+      return `
+      <div class="rounded-xl p-3 border text-center transition ${
+        done
+          ? isCurrent
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
+            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+          : 'bg-slate-50 text-slate-400 border-slate-200'
+      }">
+        <div class="text-[10px] font-bold uppercase tracking-wider opacity-80">Step ${idx + 1}</div>
+        <div class="text-xs sm:text-sm font-bold mt-0.5">${escapeHtml(t(`track.stages.${stg}`, stg))}</div>
+      </div>`;
+    })
+    .join('');
+
+  const remarkBox = document.getElementById('track-remark-box');
+  if (rec.remark) {
+    document.getElementById('track-res-remark').textContent = rec.remark;
+    remarkBox.classList.remove('hidden');
+  } else {
+    remarkBox.classList.add('hidden');
+  }
+
+  const historyList = document.getElementById('track-history-list');
+  const hist = Array.isArray(rec.history) ? rec.history : [];
+  historyList.innerHTML = hist
+    .map(
+      (h) => `
+      <div class="flex items-start justify-between gap-3 text-xs bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5">
+        <div>
+          <span class="font-bold text-slate-900">${escapeHtml(t(`track.stages.${h.status}`, h.status))}</span>
+          ${h.remark ? `<span class="text-slate-600"> — ${escapeHtml(h.remark)}</span>` : ''}
+        </div>
+        <span class="text-slate-400 shrink-0">${h.at ? new Date(h.at).toLocaleString() : ''}</span>
+      </div>`
+    )
+    .join('');
+
+  resBox.classList.remove('hidden');
+  if (window.lucide) window.lucide.createIcons();
+}
+
 // Event Listeners
 document.addEventListener('DOMContentLoaded', () => {
   initSite();
+  generateTrackCaptcha();
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const prefillTrackId = urlParams.get('track');
+  if (prefillTrackId) {
+    const idInput = document.getElementById('track-id');
+    if (idInput) idInput.value = prefillTrackId.trim().toUpperCase();
+  }
+
+  document.getElementById('track-captcha-refresh')?.addEventListener('click', generateTrackCaptcha);
+
+  document.getElementById('track-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('track-error');
+    const resBox = document.getElementById('track-result');
+    const submitBtn = document.getElementById('track-submit-btn');
+    errEl.classList.add('hidden');
+    resBox.classList.add('hidden');
+
+    const userAns = Number(document.getElementById('track-captcha-input').value.trim());
+    if (!Number.isFinite(userAns) || userAns !== trackCaptchaAnswer) {
+      errEl.textContent = t('track.captchaError', 'Incorrect captcha answer. Please try again.');
+      errEl.classList.remove('hidden');
+      generateTrackCaptcha();
+      return;
+    }
+
+    const trackingId = document.getElementById('track-id').value.trim().toUpperCase();
+    const phone = document.getElementById('track-phone').value.trim();
+
+    const prevHtml = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+    submitBtn.textContent = 'Checking...';
+
+    try {
+      const res = await fetch('/api/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trackingId, phone })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Not found');
+      renderTrackResult(data.tracking);
+      generateTrackCaptcha();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+      generateTrackCaptcha();
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+      submitBtn.innerHTML = prevHtml;
+      if (window.lucide) window.lucide.createIcons();
+    }
+  });
 
   // Subtle header shadow on scroll
   const headerEl = document.querySelector('header');
