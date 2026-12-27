@@ -1151,7 +1151,7 @@ function renderTracking() {
             <option value="In Process" ${t.status === 'In Process' ? 'selected' : ''}>In Process</option>
             <option value="Action Needed" ${t.status === 'Action Needed' ? 'selected' : ''}>Action Needed</option>
             <option value="Ready" ${t.status === 'Ready' ? 'selected' : ''}>Ready</option>
-            <option value="Delivered" ${t.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+            <option value="Completed" ${t.status === 'Completed' || t.status === 'Delivered' ? 'selected' : ''}>Completed</option>
           </select>
         </div>
 

@@ -75,7 +75,8 @@ window.ARE_I18N = {
         'In Process': 'In Process',
         'Action Needed': 'Action Needed',
         Ready: 'Ready',
-        Delivered: 'Delivered'
+        Completed: 'Completed',
+        Delivered: 'Completed'
       }
     },
     slides: {
@@ -174,7 +175,8 @@ window.ARE_I18N = {
         'In Process': 'In Process',
         'Action Needed': 'Action Needed',
         Ready: 'Ready',
-        Delivered: 'Delivered'
+        Completed: 'Completed',
+        Delivered: 'Completed'
       }
     },
     slides: {
@@ -273,6 +275,7 @@ window.ARE_I18N = {
         'In Process': 'প্রক্রিয়াধীন',
         'Action Needed': 'পদক্ষেপ প্রয়োজন',
         Ready: 'প্রস্তুত',
+        Completed: 'সম্পন্ন',
         Delivered: 'সম্পন্ন'
       }
     },

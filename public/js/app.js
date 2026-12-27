@@ -639,7 +639,8 @@ function renderTrackResult(rec) {
     'In Process': 'bg-indigo-100 text-indigo-800 border border-indigo-200',
     'Action Needed': 'bg-amber-100 text-amber-800 border border-amber-300',
     Ready: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
-    Delivered: 'bg-slate-900 text-white border border-slate-900'
+    Completed: 'bg-emerald-600 text-white border border-emerald-600',
+    Delivered: 'bg-emerald-600 text-white border border-emerald-600'
   };
 
   document.getElementById('track-res-id').textContent = rec.trackingId;
@@ -664,33 +665,62 @@ function renderTrackResult(rec) {
     actionAlert.classList.add('hidden');
   }
 
-  const orderedStages = ['Received', 'In Process', 'Ready', 'Delivered'];
+  const orderedStages = [
+    { key: 'Received', icon: 'file-check-2' },
+    { key: 'In Process', icon: 'cog' },
+    { key: 'Ready', icon: 'badge-check' },
+    { key: 'Completed', icon: 'check-check' }
+  ];
   const stageIdxMap = {
     Received: 0,
     'In Process': 1,
     'Action Needed': 1,
     Ready: 2,
+    Completed: 3,
     Delivered: 3
   };
   const currentIdx = stageIdxMap[rec.status] ?? 0;
+  const fillPercent = (currentIdx / (orderedStages.length - 1)) * 100;
 
-  document.getElementById('track-steps-bar').innerHTML = orderedStages
-    .map((stg, idx) => {
-      const done = idx <= currentIdx;
-      const isCurrent = idx === currentIdx;
-      return `
-      <div class="rounded-xl p-3 border text-center transition ${
-        done
-          ? isCurrent
-            ? 'bg-indigo-600 text-white border-indigo-600 shadow-md'
-            : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-          : 'bg-slate-50 text-slate-400 border-slate-200'
-      }">
-        <div class="text-[10px] font-bold uppercase tracking-wider opacity-80">Step ${idx + 1}</div>
-        <div class="text-xs sm:text-sm font-bold mt-0.5">${escapeHtml(t(`track.stages.${stg}`, stg))}</div>
-      </div>`;
-    })
-    .join('');
+  const stepsContainer = document.getElementById('track-steps-bar');
+  stepsContainer.className = 'relative py-3 px-1 sm:px-4';
+  stepsContainer.innerHTML = `
+    <div class="relative flex items-start justify-between">
+      <!-- Base Track Line -->
+      <div class="absolute top-5 left-[12%] right-[12%] h-1 bg-slate-200 rounded-full z-0">
+        <div
+          class="h-full bg-gradient-to-r from-emerald-500 via-sky-500 to-indigo-600 rounded-full transition-all duration-700"
+          style="width: ${fillPercent}%"
+        ></div>
+      </div>
+
+      ${orderedStages
+        .map((stg, idx) => {
+          const isCompleted = idx < currentIdx || (idx === currentIdx && currentIdx === orderedStages.length - 1);
+          const isCurrent = idx === currentIdx && currentIdx < orderedStages.length - 1;
+          const nodeClass = isCompleted
+            ? 'bg-emerald-500 text-white border-emerald-500 shadow-md shadow-emerald-500/25'
+            : isCurrent
+              ? 'bg-indigo-600 text-white border-indigo-600 ring-4 ring-indigo-100 shadow-md shadow-indigo-500/30'
+              : 'bg-white text-slate-400 border-slate-300';
+          const textClass = isCompleted
+            ? 'text-emerald-700 font-bold'
+            : isCurrent
+              ? 'text-indigo-700 font-extrabold'
+              : 'text-slate-400 font-medium';
+          const iconName = isCompleted && idx < currentIdx ? 'check' : stg.icon;
+          return `
+          <div class="relative z-10 flex flex-col items-center text-center w-1/4 px-1">
+            <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full border-2 flex items-center justify-center transition-all duration-500 ${nodeClass}">
+              <i data-lucide="${iconName}" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+            </div>
+            <div class="mt-2 text-[11px] sm:text-xs leading-tight ${textClass}">
+              ${escapeHtml(t(`track.stages.${stg.key}`, stg.key))}
+            </div>
+          </div>`;
+        })
+        .join('')}
+    </div>`;
 
   const remarkBox = document.getElementById('track-remark-box');
   if (rec.remark) {
