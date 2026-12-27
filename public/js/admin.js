@@ -1109,7 +1109,7 @@ const TRACKING_STATUS_OPTIONS = [
   'Received',
   'Documents Verified',
   'In Process',
-  'Submitted to Portal / Embassy',
+  'Submitted',
   'Action Needed',
   'Payment Pending',
   'Ready',
