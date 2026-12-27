@@ -72,10 +72,14 @@ window.ARE_I18N = {
       captchaError: 'Incorrect captcha answer. Please try again.',
       stages: {
         Received: 'Received',
+        'Documents Verified': 'Documents Verified',
         'In Process': 'In Process',
+        'Submitted to Portal / Embassy': 'Submitted to Portal / Embassy',
         'Action Needed': 'Action Needed',
+        'Payment Pending': 'Payment Pending',
         Ready: 'Ready',
         Completed: 'Completed',
+        'Cancelled / Rejected': 'Cancelled / Rejected',
         Delivered: 'Completed'
       }
     },
@@ -172,10 +176,14 @@ window.ARE_I18N = {
       captchaError: 'Captcha galat hai. Dobara sahi jawab likhein.',
       stages: {
         Received: 'Received',
+        'Documents Verified': 'Documents Verified',
         'In Process': 'In Process',
+        'Submitted to Portal / Embassy': 'Submitted to Portal / Embassy',
         'Action Needed': 'Action Needed',
+        'Payment Pending': 'Payment Pending',
         Ready: 'Ready',
         Completed: 'Completed',
+        'Cancelled / Rejected': 'Cancelled / Rejected',
         Delivered: 'Completed'
       }
     },
@@ -272,10 +280,14 @@ window.ARE_I18N = {
       captchaError: 'ক্যাপচা উত্তর ভুল হয়েছে। আবার চেষ্টা করুন।',
       stages: {
         Received: 'গৃহীত হয়েছে',
+        'Documents Verified': 'ডকুমেন্ট যাচাই সম্পন্ন',
         'In Process': 'প্রক্রিয়াধীন',
+        'Submitted to Portal / Embassy': 'পোর্টাল / এম্বাসিতে জমা হয়েছে',
         'Action Needed': 'পদক্ষেপ প্রয়োজন',
+        'Payment Pending': 'পেমেন্ট বাকি আছে',
         Ready: 'প্রস্তুত',
         Completed: 'সম্পন্ন',
+        'Cancelled / Rejected': 'বাতিল / প্রত্যাখ্যাত',
         Delivered: 'সম্পন্ন'
       }
     },

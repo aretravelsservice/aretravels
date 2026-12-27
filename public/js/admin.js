@@ -226,7 +226,7 @@ function renderEnquiries() {
       document.getElementById('trk-enquiry-id').value = btn.dataset.id || '';
       document.getElementById('trk-name').value = btn.dataset.name || '';
       document.getElementById('trk-phone').value = btn.dataset.phone || '';
-      document.getElementById('trk-service').value = btn.dataset.service || '';
+      setTrackingServiceField(btn.dataset.service || '');
       switchTab('tracking');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       showToast('Details filled! Click "+ Generate Tracking ID".');
@@ -1105,12 +1105,52 @@ document.addEventListener('DOMContentLoaded', () => {
 
 let trkSearchQuery = '';
 
+const TRACKING_STATUS_OPTIONS = [
+  'Received',
+  'Documents Verified',
+  'In Process',
+  'Submitted to Portal / Embassy',
+  'Action Needed',
+  'Payment Pending',
+  'Ready',
+  'Completed',
+  'Cancelled / Rejected'
+];
+
+function setTrackingServiceField(val = '') {
+  const sel = document.getElementById('trk-service');
+  const custom = document.getElementById('trk-service-custom');
+  if (!sel || !custom) return;
+  const hasOption = Array.from(sel.options).some((o) => o.value === val && o.value !== '__other__');
+  if (hasOption) {
+    sel.value = val;
+    custom.value = '';
+    custom.classList.add('hidden');
+    custom.required = false;
+  } else if (val) {
+    sel.value = '__other__';
+    custom.value = val;
+    custom.classList.remove('hidden');
+    custom.required = true;
+  } else {
+    sel.value = '';
+    custom.value = '';
+    custom.classList.add('hidden');
+    custom.required = false;
+  }
+}
+
 function renderTracking() {
-  const datalist = document.getElementById('trk-services-datalist');
-  if (datalist) {
-    datalist.innerHTML = (adminData.services || [])
-      .map((s) => `<option value="${escapeHtml(s.title)}"></option>`)
+  const sel = document.getElementById('trk-service');
+  if (sel) {
+    const prevVal = sel.value;
+    const serviceOpts = (adminData.services || [])
+      .map((s) => `<option value="${escapeHtml(s.title)}">${escapeHtml(s.title)}</option>`)
       .join('');
+    sel.innerHTML = `<option value="">Select Service</option>${serviceOpts}<option value="__other__">Other (Enter Manually)</option>`;
+    if (prevVal && Array.from(sel.options).some((o) => o.value === prevVal)) {
+      sel.value = prevVal;
+    }
   }
 
   const list = document.getElementById('admin-tracking-list');
@@ -1146,12 +1186,12 @@ function renderTracking() {
             <div class="font-bold text-slate-900 text-base mt-1.5">${escapeHtml(t.customerName)}</div>
             <div class="text-xs text-red-600 font-semibold">${escapeHtml(t.service)} • <span class="text-slate-600">${escapeHtml(t.phone)}</span></div>
           </div>
-          <select class="trk-card-status px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800" data-id="${escapeHtml(t.id)}">
-            <option value="Received" ${t.status === 'Received' ? 'selected' : ''}>Received</option>
-            <option value="In Process" ${t.status === 'In Process' ? 'selected' : ''}>In Process</option>
-            <option value="Action Needed" ${t.status === 'Action Needed' ? 'selected' : ''}>Action Needed</option>
-            <option value="Ready" ${t.status === 'Ready' ? 'selected' : ''}>Ready</option>
-            <option value="Completed" ${t.status === 'Completed' || t.status === 'Delivered' ? 'selected' : ''}>Completed</option>
+          <select class="trk-card-status px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-300 text-xs font-bold text-slate-800 max-w-[165px]" data-id="${escapeHtml(t.id)}">
+            ${TRACKING_STATUS_OPTIONS.map((opt) => {
+              const selected =
+                t.status === opt || (opt === 'Completed' && t.status === 'Delivered') ? 'selected' : '';
+              return `<option value="${escapeHtml(opt)}" ${selected}>${escapeHtml(opt)}</option>`;
+            }).join('')}
           </select>
         </div>
 
@@ -1214,8 +1254,32 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTracking();
   });
 
+  document.getElementById('trk-service')?.addEventListener('change', (e) => {
+    const custom = document.getElementById('trk-service-custom');
+    if (!custom) return;
+    if (e.target.value === '__other__') {
+      custom.classList.remove('hidden');
+      custom.required = true;
+      custom.focus();
+    } else {
+      custom.classList.add('hidden');
+      custom.required = false;
+      custom.value = '';
+    }
+  });
+
   document.getElementById('tracking-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
+    const selVal = document.getElementById('trk-service').value;
+    const serviceName =
+      selVal === '__other__'
+        ? document.getElementById('trk-service-custom').value.trim()
+        : selVal.trim();
+    if (!serviceName) {
+      showToast('Please select or enter a service name', true);
+      return;
+    }
+
     const submitBtn = e.target.querySelector('button[type="submit"]');
     withButtonLoading(submitBtn, 'Generating...', async () => {
       try {
@@ -1224,13 +1288,14 @@ document.addEventListener('DOMContentLoaded', () => {
           body: JSON.stringify({
             customerName: document.getElementById('trk-name').value.trim(),
             phone: document.getElementById('trk-phone').value.trim(),
-            service: document.getElementById('trk-service').value.trim(),
+            service: serviceName,
             status: document.getElementById('trk-status').value,
             remark: document.getElementById('trk-remark').value.trim(),
             enquiryId: document.getElementById('trk-enquiry-id').value.trim()
           })
         });
         e.target.reset();
+        setTrackingServiceField('');
         document.getElementById('trk-enquiry-id').value = '';
         showToast(`Tracking ID ${res.tracking?.trackingId || ''} created!`);
         await loadAdminData();

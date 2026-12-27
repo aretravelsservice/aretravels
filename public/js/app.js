@@ -636,10 +636,14 @@ function renderTrackResult(rec) {
 
   const badgeColors = {
     Received: 'bg-sky-100 text-sky-800 border border-sky-200',
+    'Documents Verified': 'bg-cyan-100 text-cyan-800 border border-cyan-200',
     'In Process': 'bg-indigo-100 text-indigo-800 border border-indigo-200',
+    'Submitted to Portal / Embassy': 'bg-violet-100 text-violet-800 border border-violet-200',
     'Action Needed': 'bg-amber-100 text-amber-800 border border-amber-300',
+    'Payment Pending': 'bg-amber-100 text-amber-800 border border-amber-300',
     Ready: 'bg-emerald-100 text-emerald-800 border border-emerald-200',
     Completed: 'bg-emerald-600 text-white border border-emerald-600',
+    'Cancelled / Rejected': 'bg-rose-100 text-rose-800 border border-rose-300',
     Delivered: 'bg-emerald-600 text-white border border-emerald-600'
   };
 
@@ -657,9 +661,18 @@ function renderTrackResult(rec) {
     : '';
 
   const actionAlert = document.getElementById('track-action-alert');
-  if (rec.status === 'Action Needed') {
+  const actionTitle = actionAlert?.querySelector('[data-i18n="track.actionAlertTitle"]');
+  if (rec.status === 'Action Needed' || rec.status === 'Payment Pending') {
+    actionAlert.className = 'rounded-xl p-4 bg-amber-50 border border-amber-300 text-amber-900 text-sm flex items-start gap-2.5';
+    if (actionTitle) actionTitle.textContent = t(`track.stages.${rec.status}`, rec.status);
     document.getElementById('track-action-text').textContent =
       rec.remark || 'Please contact our office or WhatsApp us to proceed.';
+    actionAlert.classList.remove('hidden');
+  } else if (rec.status === 'Cancelled / Rejected') {
+    actionAlert.className = 'rounded-xl p-4 bg-rose-50 border border-rose-300 text-rose-900 text-sm flex items-start gap-2.5';
+    if (actionTitle) actionTitle.textContent = t('track.stages.Cancelled / Rejected', 'Cancelled / Rejected');
+    document.getElementById('track-action-text').textContent =
+      rec.remark || 'This application was cancelled or rejected. Contact our office for details.';
     actionAlert.classList.remove('hidden');
   } else {
     actionAlert.classList.add('hidden');
@@ -673,10 +686,14 @@ function renderTrackResult(rec) {
   ];
   const stageIdxMap = {
     Received: 0,
+    'Documents Verified': 0,
     'In Process': 1,
+    'Submitted to Portal / Embassy': 1,
     'Action Needed': 1,
+    'Payment Pending': 1,
     Ready: 2,
     Completed: 3,
+    'Cancelled / Rejected': 0,
     Delivered: 3
   };
   const currentIdx = stageIdxMap[rec.status] ?? 0;
